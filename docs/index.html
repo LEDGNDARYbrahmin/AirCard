@@ -3,184 +3,221 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Micro_Web Studio // Design & Flash Your ESP32 Website</title>
-  <meta name="description" content="Design a custom micro-website in your browser and flash it straight to an ESP32 over USB via WebSerial.">
+  <title>Micro_Web — Design &amp; Flash Your Pocket Website</title>
+  <meta name="description" content="Design a minimal digital business card, portfolio, or micro-website and flash it directly to an ESP32 over USB.">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Inter:wght@400;500;600&family=Roboto+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <!-- Real QR code generator for baking crisp, scannable offline SVG QRs into flashed pages -->
+  <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
   <style>
     :root {
-      --bg: #000000;
-      --surface: #0a0a0c;
-      --surface-2: #121216;
-      --text: #FFFFFF;
-      --text-soft: #EDEDEE;
-      --text-muted: #888892;
-      --border: rgba(255, 255, 255, 0.14);
-      --border-strong: rgba(255, 255, 255, 0.36);
-      --font-display: 'Barlow Condensed', sans-serif;
-      --font-sans: 'Inter', -apple-system, sans-serif;
-      --font-mono: 'Roboto Mono', monospace;
-      --radius-sm: 2px;
-      --radius-md: 4px;
-      --ease: cubic-bezier(0.22, 1, 0.36, 1);
+      --bg: #f6f6f8;
+      --surface: #ffffff;
+      --surface-subtle: #f1f1f4;
+      --ink: #111113;
+      --ink-secondary: #5e5e66;
+      --ink-tertiary: #8e8e96;
+      --border: #e4e4e8;
+      --border-strong: #cfcfd6;
+      --accent: #111113;
+      --accent-soft: #ededf0;
+      --ok: #15803d;
+      --danger: #dc2626;
+      --radius-sm: 6px;
+      --radius-md: 10px;
+      --radius-lg: 14px;
+      --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      --font-mono: 'JetBrains Mono', monospace;
     }
 
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
     html, body {
       background: var(--bg);
-      color: var(--text);
+      color: var(--ink);
       font-family: var(--font-sans);
       font-size: 14px;
+      line-height: 1.5;
       min-height: 100vh;
       -webkit-font-smoothing: antialiased;
     }
 
     a { color: inherit; text-decoration: none; }
     button { font-family: inherit; cursor: pointer; background: none; border: none; color: inherit; }
-    :focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
+    :focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
 
-    /* Header */
+    /* Top Header */
     .topbar {
       height: 60px;
       padding: 0 24px;
+      background: rgba(255, 255, 255, 0.9);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
       display: flex;
       align-items: center;
       justify-content: space-between;
-      border-bottom: 1px solid var(--border);
-      background: rgba(0, 0, 0, 0.94);
       position: sticky;
       top: 0;
-      z-index: 50;
+      z-index: 40;
     }
 
     .brand {
       display: flex;
       align-items: center;
-      gap: 12px;
-      font-family: var(--font-display);
-      font-size: 22px;
+      gap: 10px;
       font-weight: 700;
-      letter-spacing: 0.18em;
-      text-transform: uppercase;
+      font-size: 15px;
+      letter-spacing: -0.02em;
     }
 
-    .brand-tag {
+    .brand-dot {
+      width: 24px;
+      height: 24px;
+      border-radius: 6px;
+      background: var(--ink);
+      color: #fff;
+      display: grid;
+      place-items: center;
       font-family: var(--font-mono);
       font-size: 11px;
-      color: var(--text-muted);
-      border: 1px solid var(--border);
-      padding: 2px 8px;
-      border-radius: var(--radius-sm);
-      letter-spacing: 0.1em;
+      font-weight: 600;
+    }
+
+    .brand-sub {
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--ink-tertiary);
+      padding-left: 10px;
+      border-left: 1px solid var(--border);
     }
 
     .top-actions {
       display: flex;
       align-items: center;
-      gap: 10px;
+      gap: 8px;
     }
 
     .btn {
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      gap: 8px;
-      padding: 9px 16px;
-      border: 1px solid var(--text);
+      gap: 6px;
+      padding: 8px 14px;
       border-radius: var(--radius-sm);
-      font-family: var(--font-mono);
-      font-size: 11px;
-      font-weight: 700;
-      letter-spacing: 0.12em;
-      text-transform: uppercase;
-      transition: background 0.25s var(--ease), color 0.25s var(--ease), border-color 0.25s var(--ease);
+      font-size: 13px;
+      font-weight: 500;
+      transition: background 0.16s ease, border-color 0.16s ease, color 0.16s ease, transform 0.12s ease;
     }
 
-    .btn:hover:not(:disabled) { background: var(--text); color: var(--bg); }
-    .btn:disabled { opacity: 0.35; cursor: not-allowed; }
-    .btn-solid { background: var(--text); color: var(--bg); }
-    .btn-solid:hover:not(:disabled) { background: transparent; color: var(--text); }
-    .btn-ghost { border-color: var(--border); color: var(--text-soft); }
-    .btn-ghost:hover:not(:disabled) { border-color: var(--text); background: var(--text); color: var(--bg); }
+    .btn:active:not(:disabled) { transform: scale(0.98); }
+    .btn:disabled { opacity: 0.4; cursor: not-allowed; }
 
-    /* Main Split Workspace */
-    .studio {
+    .btn-primary {
+      background: var(--ink);
+      color: #ffffff;
+      border: 1px solid var(--ink);
+    }
+    .btn-primary:hover:not(:disabled) { background: #27272a; }
+
+    .btn-secondary {
+      background: var(--surface);
+      color: var(--ink);
+      border: 1px solid var(--border);
+    }
+    .btn-secondary:hover:not(:disabled) { background: var(--surface-subtle); border-color: var(--border-strong); }
+
+    .btn-sm { padding: 5px 10px; font-size: 12px; }
+
+    /* Main 2-Column Studio */
+    .workspace {
       display: grid;
-      grid-template-columns: 440px 1fr;
+      grid-template-columns: 450px 1fr;
       min-height: calc(100vh - 60px);
     }
 
-    /* Left Editor Panel */
-    .editor-pane {
-      border-right: 1px solid var(--border);
+    /* Left Panel: Editor */
+    .editor {
       background: var(--surface);
+      border-right: 1px solid var(--border);
       display: flex;
       flex-direction: column;
       max-height: calc(100vh - 60px);
       overflow-y: auto;
     }
 
-    .pane-tabs {
+    .tabs {
       display: grid;
-      grid-template-columns: repeat(3, 1fr);
+      grid-template-columns: repeat(4, 1fr);
+      padding: 10px 16px 0;
       border-bottom: 1px solid var(--border);
+      background: var(--surface);
       position: sticky;
       top: 0;
-      background: var(--surface);
       z-index: 10;
+      gap: 4px;
     }
 
-    .pane-tab {
-      padding: 13px 10px;
-      font-family: var(--font-mono);
-      font-size: 11px;
-      letter-spacing: 0.12em;
-      text-transform: uppercase;
-      color: var(--text-muted);
+    .tab-btn {
+      padding: 10px 6px;
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--ink-secondary);
       border-bottom: 2px solid transparent;
-      transition: all 0.2s;
+      transition: color 0.15s, border-color 0.15s;
     }
 
-    .pane-tab:hover { color: var(--text); }
-    .pane-tab.active { color: var(--text); border-bottom-color: var(--text); font-weight: 700; }
+    .tab-btn:hover { color: var(--ink); }
+    .tab-btn.active { color: var(--ink); font-weight: 600; border-bottom-color: var(--ink); }
 
-    .tab-body { padding: 20px; display: none; flex-direction: column; gap: 18px; }
-    .tab-body.active { display: flex; }
+    .tab-panel {
+      display: none;
+      flex-direction: column;
+      gap: 18px;
+      padding: 20px;
+    }
+    .tab-panel.active { display: flex; }
 
-    .field-group { display: flex; flex-direction: column; gap: 6px; }
-    .field-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-
-    label.field-label {
-      font-family: var(--font-mono);
+    .section-label {
       font-size: 11px;
-      letter-spacing: 0.1em;
+      font-weight: 600;
+      letter-spacing: 0.06em;
       text-transform: uppercase;
-      color: var(--text-muted);
+      color: var(--ink-tertiary);
+      margin-bottom: 8px;
+    }
+
+    .field { display: flex; flex-direction: column; gap: 6px; }
+    .field-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+
+    .field label {
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--ink-secondary);
     }
 
     .input, .textarea, .select {
       width: 100%;
-      background: var(--bg);
+      padding: 9px 11px;
+      background: var(--surface);
       border: 1px solid var(--border);
       border-radius: var(--radius-sm);
-      color: var(--text);
-      padding: 10px 12px;
       font-family: var(--font-sans);
       font-size: 13px;
-      transition: border-color 0.2s;
+      color: var(--ink);
+      transition: border-color 0.15s;
     }
 
     .input:focus, .textarea:focus, .select:focus {
       outline: none;
-      border-color: var(--text);
+      border-color: var(--ink);
     }
 
-    .textarea { resize: vertical; min-height: 76px; line-height: 1.5; }
-    .code-area { font-family: var(--font-mono); font-size: 12px; min-height: 360px; }
+    .textarea { resize: vertical; min-height: 74px; }
+    .code-editor { font-family: var(--font-mono); font-size: 12px; min-height: 380px; }
 
-    .template-grid {
+    /* Template Selector Grid */
+    .tpl-grid {
       display: grid;
       grid-template-columns: 1fr 1fr;
       gap: 8px;
@@ -189,35 +226,55 @@
     .tpl-card {
       padding: 12px;
       border: 1px solid var(--border);
-      border-radius: var(--radius-sm);
-      background: var(--bg);
+      border-radius: var(--radius-md);
       text-align: left;
-      transition: all 0.2s;
+      background: var(--surface);
+      transition: all 0.15s;
     }
 
-    .tpl-card:hover { border-color: var(--border-strong); }
-    .tpl-card.active { border-color: var(--text); background: var(--surface-2); }
-    .tpl-title { font-family: var(--font-mono); font-size: 12px; font-weight: 700; margin-bottom: 4px; }
-    .tpl-desc { font-size: 11px; color: var(--text-muted); }
+    .tpl-card:hover { border-color: var(--border-strong); background: var(--bg); }
+    .tpl-card.active {
+      border-color: var(--ink);
+      background: var(--surface-subtle);
+      box-shadow: inset 0 0 0 1px var(--ink);
+    }
 
-    .link-item {
+    .tpl-name { font-size: 13px; font-weight: 600; margin-bottom: 2px; }
+    .tpl-sub { font-size: 11px; color: var(--ink-secondary); line-height: 1.35; }
+
+    /* Swatches */
+    .swatches { display: flex; gap: 8px; flex-wrap: wrap; }
+    .swatch {
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      border: 2px solid transparent;
+      box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.14);
+      transition: transform 0.12s;
+    }
+    .swatch:hover { transform: scale(1.08); }
+    .swatch.active { border-color: var(--ink); transform: scale(1.08); }
+
+    /* Links List */
+    .link-row {
       display: grid;
-      grid-template-columns: 1fr 1.3fr auto;
+      grid-template-columns: 1fr 1.3fr 32px;
       gap: 6px;
       align-items: center;
     }
 
-    .remove-btn {
-      width: 34px;
+    .icon-btn {
+      width: 32px;
       height: 36px;
       border: 1px solid var(--border);
       border-radius: var(--radius-sm);
-      font-family: var(--font-mono);
-      color: var(--text-muted);
+      color: var(--ink-secondary);
+      display: grid;
+      place-items: center;
     }
-    .remove-btn:hover { border-color: var(--text); color: var(--text); }
+    .icon-btn:hover { border-color: var(--ink); color: var(--ink); }
 
-    .toggle-row {
+    .toggle-box {
       display: flex;
       justify-content: space-between;
       align-items: center;
@@ -225,465 +282,686 @@
       border: 1px solid var(--border);
       border-radius: var(--radius-sm);
       background: var(--bg);
-      font-size: 12px;
+      font-size: 13px;
     }
 
-    /* Right Preview & Flash Panel */
-    .preview-pane {
+    /* Right Panel: Preview + Clean Flash Bar */
+    .stage-col {
       display: flex;
       flex-direction: column;
       background: var(--bg);
     }
 
-    .preview-bar {
-      padding: 10px 20px;
+    .stage-bar {
+      height: 52px;
+      padding: 0 24px;
       border-bottom: 1px solid var(--border);
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      flex-wrap: wrap;
-      gap: 12px;
       background: var(--surface);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
     }
 
-    .device-switch { display: flex; gap: 6px; }
-    .pill-btn {
-      padding: 6px 12px;
-      border: 1px solid var(--border);
+    .segmented {
+      display: inline-flex;
+      padding: 3px;
+      background: var(--surface-subtle);
       border-radius: var(--radius-sm);
+      gap: 2px;
+    }
+
+    .seg-btn {
+      padding: 5px 12px;
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--ink-secondary);
+      border-radius: 4px;
+      transition: all 0.15s;
+    }
+
+    .seg-btn.active {
+      background: var(--surface);
+      color: var(--ink);
+      box-shadow: 0 1px 2px rgba(0,0,0,0.06);
+    }
+
+    .capacity-pill {
       font-family: var(--font-mono);
       font-size: 11px;
-      color: var(--text-muted);
-      letter-spacing: 0.08em;
+      color: var(--ink-secondary);
+      padding: 4px 10px;
+      background: var(--surface-subtle);
+      border-radius: 99px;
     }
-    .pill-btn.active { border-color: var(--text); color: var(--bg); background: var(--text); font-weight: 700; }
 
-    .size-meter {
-      font-family: var(--font-mono);
-      font-size: 11px;
-      color: var(--text-muted);
-      letter-spacing: 0.08em;
-    }
-    .size-meter strong { color: var(--text); }
-
-    .preview-stage {
+    .preview-canvas {
       flex: 1;
       display: flex;
       align-items: center;
       justify-content: center;
-      padding: 24px;
-      background-image:
-        linear-gradient(rgba(255,255,255,0.03) 1px, transparent 1px),
-        linear-gradient(90deg, rgba(255,255,255,0.03) 1px, transparent 1px);
-      background-size: 32px 32px;
-      min-height: 440px;
+      padding: 28px;
+      min-height: 520px;
     }
 
-    .preview-frame {
+    .device-shell {
+      background: #141416;
+      padding: 12px;
+      border-radius: 34px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.12), 0 2px 8px rgba(0, 0, 0, 0.08);
+      transition: width 0.25s ease, border-radius 0.25s ease, padding 0.25s ease;
+      width: 392px;
+      max-width: 100%;
+    }
+
+    .device-shell.desktop {
       width: 100%;
-      height: 540px;
-      border: 1px solid var(--border-strong);
-      border-radius: var(--radius-md);
-      background: #000;
-      transition: width 0.3s var(--ease);
+      max-width: 820px;
+      border-radius: 12px;
+      padding: 8px;
     }
-    .preview-frame.mobile { width: 375px; }
 
-    /* Flash Dock */
-    .flash-dock {
-      border-top: 1px solid var(--border);
+    .preview-iframe {
+      width: 100%;
+      height: 620px;
+      border: none;
+      border-radius: 24px;
+      background: #ffffff;
+      display: block;
+    }
+
+    .device-shell.desktop .preview-iframe {
+      border-radius: 6px;
+      height: 560px;
+    }
+
+    /* Production Flash Dock */
+    .flash-bar {
       background: var(--surface);
-      padding: 18px 20px;
+      border-top: 1px solid var(--border);
+      padding: 16px 24px;
       display: flex;
       flex-direction: column;
-      gap: 14px;
+      gap: 12px;
     }
 
-    .flash-header {
+    .flash-top {
       display: flex;
-      justify-content: space-between;
       align-items: center;
+      justify-content: space-between;
       flex-wrap: wrap;
       gap: 12px;
     }
 
-    .flash-title {
-      font-family: var(--font-display);
-      font-size: 20px;
-      letter-spacing: 0.12em;
-      text-transform: uppercase;
-    }
+    .flash-meta h3 { font-size: 14px; font-weight: 600; }
+    .flash-meta p { font-size: 12px; color: var(--ink-secondary); }
 
-    .flash-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+    .progress-wrap {
+      display: none;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .progress-wrap.visible { display: flex; }
 
     .progress-track {
       height: 6px;
-      background: var(--bg);
-      border: 1px solid var(--border);
-      border-radius: var(--radius-sm);
+      background: var(--surface-subtle);
+      border-radius: 99px;
       overflow: hidden;
     }
-
     .progress-fill {
       height: 100%;
       width: 0%;
-      background: var(--text);
-      transition: width 0.2s linear;
+      background: var(--ink);
+      transition: width 0.18s linear;
     }
 
-    .flash-log {
-      height: 116px;
-      overflow-y: auto;
-      background: var(--bg);
-      border: 1px solid var(--border);
-      border-radius: var(--radius-sm);
-      padding: 10px 12px;
+    .flash-status {
       font-family: var(--font-mono);
       font-size: 11px;
-      line-height: 1.6;
-      color: var(--text-soft);
-      white-space: pre-wrap;
+      color: var(--ink-secondary);
+      display: flex;
+      justify-content: space-between;
     }
 
-    .log-dim { color: var(--text-muted); }
-
-    @media (max-width: 960px) {
-      .studio { grid-template-columns: 1fr; }
-      .editor-pane { max-height: none; border-right: none; border-bottom: 1px solid var(--border); }
+    @media (max-width: 980px) {
+      .workspace { grid-template-columns: 1fr; }
+      .editor { max-height: none; border-right: none; border-bottom: 1px solid var(--border); }
+      .brand-sub { display: none; }
     }
   </style>
 </head>
 <body>
   <header class="topbar">
     <div class="brand">
-      <span>MICRO_WEB</span>
-      <span class="brand-tag">STUDIO · ESP32</span>
+      <span class="brand-dot">μW</span>
+      <span>Micro_Web</span>
+      <span class="brand-sub">Pocket Website Builder</span>
     </div>
     <div class="top-actions">
-      <button class="btn btn-ghost" id="downloadHtmlBtn">Download HTML</button>
-      <button class="btn btn-ghost" id="downloadBinBtn">Download MWEB .bin</button>
-      <a class="btn btn-ghost" href="https://github.com/LEDGNDARYbrahmin/Micro_Web" target="_blank" rel="noopener noreferrer">GitHub</a>
+      <button class="btn btn-secondary btn-sm" id="exportHtmlBtn">Export HTML</button>
+      <button class="btn btn-secondary btn-sm" id="exportBinBtn">Download .bin</button>
+      <button class="btn btn-primary btn-sm" id="topFlashBtn">Flash to ESP32</button>
     </div>
   </header>
 
-  <main class="studio">
-    <!-- Left Panel: Builder Controls -->
-    <aside class="editor-pane" aria-label="Website customizer">
-      <div class="pane-tabs" role="tablist">
-        <button class="pane-tab active" role="tab" data-tab="design">01 Design</button>
-        <button class="pane-tab" role="tab" data-tab="wifi">02 WiFi &amp; AP</button>
-        <button class="pane-tab" role="tab" data-tab="code">03 HTML</button>
+  <main class="workspace">
+    <!-- Left Editor -->
+    <aside class="editor" aria-label="Website designer">
+      <div class="tabs" role="tablist">
+        <button class="tab-btn active" role="tab" data-tab="templates">Templates</button>
+        <button class="tab-btn" role="tab" data-tab="content">Content</button>
+        <button class="tab-btn" role="tab" data-tab="qr">QR &amp; WiFi</button>
+        <button class="tab-btn" role="tab" data-tab="code">HTML</button>
       </div>
 
-      <!-- TAB 1: DESIGN -->
-      <div class="tab-body active" id="tab-design">
-        <div class="field-group">
-          <label class="field-label">Template</label>
-          <div class="template-grid" id="templateGrid">
-            <button class="tpl-card active" data-tpl="portfolio">
-              <div class="tpl-title">Monochrome Portfolio</div>
-              <div class="tpl-desc">Minimal aerospace bio + links + ESP32 stats</div>
+      <!-- TAB 1: TEMPLATES & STYLE -->
+      <div class="tab-panel active" id="panel-templates">
+        <div>
+          <div class="section-label">Choose a Template</div>
+          <div class="tpl-grid" id="tplGrid">
+            <button class="tpl-card active" data-tpl="vcard">
+              <div class="tpl-name">Business Card</div>
+              <div class="tpl-sub">vCard Save Contact + QR + direct links</div>
             </button>
-            <button class="tpl-card" data-tpl="vcard">
-              <div class="tpl-title">Digital Business Card</div>
-              <div class="tpl-desc">Pocket networking card with instant actions</div>
+            <button class="tpl-card" data-tpl="portfolio">
+              <div class="tpl-name">Minimal Portfolio</div>
+              <div class="tpl-sub">Clean bio, highlights &amp; project links</div>
             </button>
             <button class="tpl-card" data-tpl="linkhub">
-              <div class="tpl-title">Link Hub</div>
-              <div class="tpl-desc">Clean link-in-bio stack for events &amp; demos</div>
+              <div class="tpl-name">Link Hub</div>
+              <div class="tpl-sub">Centered creator links + share QR</div>
             </button>
             <button class="tpl-card" data-tpl="event">
-              <div class="tpl-title">Event WiFi Portal</div>
-              <div class="tpl-desc">Schedule, venue info &amp; announcement page</div>
+              <div class="tpl-name">Event Pass</div>
+              <div class="tpl-sub">Venue, schedule info &amp; quick links</div>
+            </button>
+            <button class="tpl-card" data-tpl="cafe">
+              <div class="tpl-name">Guest WiFi Welcome</div>
+              <div class="tpl-sub">Hospitality welcome, menu &amp; review card</div>
+            </button>
+            <button class="tpl-card" data-tpl="product">
+              <div class="tpl-name">Product Launch</div>
+              <div class="tpl-sub">Minimal hero, key features &amp; CTA</div>
             </button>
           </div>
         </div>
 
-        <div class="field-group">
-          <label class="field-label" for="siteName">Display Name / Title</label>
-          <input class="input" id="siteName" value="Jagannath" placeholder="Your Name or Brand">
+        <div class="field">
+          <label for="surfaceTheme">Page Theme</label>
+          <select class="select" id="surfaceTheme">
+            <option value="light" selected>Minimal Light (White)</option>
+            <option value="warm">Warm Paper (Sand)</option>
+            <option value="dark">Obsidian Dark (Black)</option>
+          </select>
         </div>
 
-        <div class="field-group">
-          <label class="field-label" for="siteRole">Role / Subtitle</label>
-          <input class="input" id="siteRole" value="Embedded Systems &amp; IoT Developer" placeholder="What you build">
+        <div class="field">
+          <label>Accent Color</label>
+          <div class="swatches" id="swatches">
+            <button class="swatch active" data-color="#111113" style="background:#111113" aria-label="Charcoal"></button>
+            <button class="swatch" data-color="#2563eb" style="background:#2563eb" aria-label="Blue"></button>
+            <button class="swatch" data-color="#059669" style="background:#059669" aria-label="Emerald"></button>
+            <button class="swatch" data-color="#ea580c" style="background:#ea580c" aria-label="Orange"></button>
+            <button class="swatch" data-color="#7c3aed" style="background:#7c3aed" aria-label="Violet"></button>
+            <button class="swatch" data-color="#db2777" style="background:#db2777" aria-label="Rose"></button>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 2: CONTENT -->
+      <div class="tab-panel" id="panel-content">
+        <div class="field-row">
+          <div class="field">
+            <label for="nameInput">Full Name / Brand</label>
+            <input class="input" id="nameInput" value="Jagannath">
+          </div>
+          <div class="field">
+            <label for="companyInput">Company / Label</label>
+            <input class="input" id="companyInput" value="Micro_Web Labs">
+          </div>
         </div>
 
-        <div class="field-group">
-          <label class="field-label" for="siteBio">Short Bio / Message</label>
-          <textarea class="textarea" id="siteBio">Hosted directly on an ESP32 over Wi-Fi 6. Zero cloud servers, zero monthly fees — just pure embedded web engineering.</textarea>
+        <div class="field">
+          <label for="roleInput">Role / Headline</label>
+          <input class="input" id="roleInput" value="Embedded Systems &amp; Product Engineer">
+        </div>
+
+        <div class="field">
+          <label for="bioInput">Short Description</label>
+          <textarea class="textarea" id="bioInput">Building minimal hardware &amp; software tools. Tap below to save my contact or explore my work.</textarea>
         </div>
 
         <div class="field-row">
-          <div class="field-group">
-            <label class="field-label" for="accentColor">Accent Color</label>
-            <input class="input" id="accentColor" type="color" value="#ffffff" style="height:40px;padding:4px;">
+          <div class="field">
+            <label for="emailInput">Email (for vCard)</label>
+            <input class="input" id="emailInput" value="hello@example.com">
           </div>
-          <div class="field-group">
-            <label class="field-label" for="bgStyle">Theme</label>
-            <select class="select" id="bgStyle">
-              <option value="obsidian" selected>Pitch Black (#000000)</option>
-              <option value="slate">Deep Slate (#0b0f19)</option>
-              <option value="paper">Minimal Light (#f6f6f7)</option>
-            </select>
+          <div class="field">
+            <label for="phoneInput">Phone (for vCard)</label>
+            <input class="input" id="phoneInput" value="+1 555 019 2834">
           </div>
         </div>
 
-        <div class="field-group">
+        <div class="field">
+          <label for="highlightsInput">Highlights / Tags (comma separated)</label>
+          <input class="input" id="highlightsInput" value="ESP-IDF, Embedded C, WebSerial, IoT Design">
+        </div>
+
+        <div class="field">
           <div style="display:flex;justify-content:space-between;align-items:center;">
-            <label class="field-label">Links</label>
-            <button class="pill-btn" id="addLinkBtn">+ Add Link</button>
+            <label>Action Links</label>
+            <button class="btn btn-secondary btn-sm" id="addLinkBtn">+ Add</button>
           </div>
-          <div id="linksContainer" style="display:flex;flex-direction:column;gap:8px;"></div>
+          <div id="linksList" style="display:flex;flex-direction:column;gap:8px;"></div>
         </div>
-
-        <label class="toggle-row">
-          <span>Show live ESP32 hardware stats (<code style="font-family:var(--font-mono);">/api/stats</code>)</span>
-          <input type="checkbox" id="showStats" checked>
-        </label>
       </div>
 
-      <!-- TAB 2: WIFI & AP -->
-      <div class="tab-body" id="tab-wifi">
-        <div class="field-group">
-          <label class="field-label" for="apSsid">WiFi Network Name (SSID)</label>
-          <input class="input" id="apSsid" maxlength="32" value="Know Me By Jagannath">
+      <!-- TAB 3: QR & WIFI -->
+      <div class="tab-panel" id="panel-qr">
+        <div class="section-label">Scannable QR Code (Works 100% Offline)</div>
+
+        <label class="toggle-box">
+          <span>Show QR Code on Website</span>
+          <input type="checkbox" id="qrEnabled" checked>
+        </label>
+
+        <div class="field">
+          <label for="qrMode">QR Code Payload</label>
+          <select class="select" id="qrMode">
+            <option value="url" selected>Custom Website / Profile URL</option>
+            <option value="wifi">WiFi Auto-Connect (Scan to Join AP)</option>
+            <option value="vcard">MECARD Contact Info</option>
+          </select>
         </div>
-        <div class="field-group">
-          <label class="field-label" for="apPassword">WiFi Password (leave empty for Open Captive Portal)</label>
-          <input class="input" id="apPassword" maxlength="64" placeholder="Empty = Open network (or 8+ chars for WPA2)">
+
+        <div class="field" id="qrUrlWrap">
+          <label for="qrUrl">QR Target URL</label>
+          <input class="input" id="qrUrl" value="https://github.com/LEDGNDARYbrahmin/Micro_Web">
         </div>
-        <div class="field-group">
-          <label class="field-label" for="mdnsHost">mDNS Hostname (.local)</label>
+
+        <div class="field">
+          <label for="qrCaption">QR Caption</label>
+          <input class="input" id="qrCaption" value="Scan to open link">
+        </div>
+
+        <hr style="border:none;border-top:1px solid var(--border);margin:4px 0;">
+
+        <div class="section-label">ESP32 WiFi Broadcast Settings</div>
+
+        <div class="field">
+          <label for="wifiSsid">WiFi Network Name (SSID)</label>
+          <input class="input" id="wifiSsid" maxlength="32" value="Know Me By Jagannath">
+        </div>
+
+        <div class="field">
+          <label for="wifiPass">WiFi Password (empty = Open Captive Portal)</label>
+          <input class="input" id="wifiPass" maxlength="64" placeholder="Leave empty for instant open access">
+        </div>
+
+        <div class="field">
+          <label for="mdnsHost">Local Domain (.local)</label>
           <input class="input" id="mdnsHost" maxlength="32" value="portfolio">
         </div>
-        <div class="field-group">
-          <label class="field-label">Generated config.json (Embedded in MWEB Bundle)</label>
-          <pre id="configPreview" style="background:var(--bg);border:1px solid var(--border);padding:12px;border-radius:var(--radius-sm);font-family:var(--font-mono);font-size:12px;color:var(--text-soft);overflow-x:auto;"></pre>
-        </div>
-        <p style="font-size:12px;color:var(--text-muted);line-height:1.6;">
-          When flashed to offset <code style="font-family:var(--font-mono);color:var(--text);">0x190000</code>, Micro_Web reads the <code style="font-family:var(--font-mono);color:var(--text);">MWEB</code> header directly from flash on boot and configures your custom WiFi SSID, password, and mDNS hostname automatically — no C compilation needed.
-        </p>
       </div>
 
-      <!-- TAB 3: RAW HTML -->
-      <div class="tab-body" id="tab-code">
-        <div class="toggle-row">
-          <span>Custom HTML Override Mode</span>
-          <input type="checkbox" id="customHtmlToggle">
-        </div>
-        <div class="field-group">
-          <label class="field-label" for="rawHtmlEditor">Generated / Custom index.html</label>
-          <textarea class="textarea code-area" id="rawHtmlEditor" spellcheck="false"></textarea>
+      <!-- TAB 4: RAW HTML -->
+      <div class="tab-panel" id="panel-code">
+        <label class="toggle-box">
+          <span>Edit Raw HTML Directly</span>
+          <input type="checkbox" id="rawToggle">
+        </label>
+        <div class="field">
+          <label for="rawHtml">Single-File index.html</label>
+          <textarea class="textarea code-editor" id="rawHtml" spellcheck="false"></textarea>
         </div>
       </div>
     </aside>
 
-    <!-- Right Panel: Live Preview & USB Flasher -->
-    <section class="preview-pane" aria-label="Live preview and ESP32 flasher">
-      <div class="preview-bar">
-        <div class="device-switch">
-          <button class="pill-btn active" data-view="mobile">MOBILE (375PX)</button>
-          <button class="pill-btn" data-view="desktop">DESKTOP</button>
+    <!-- Right Preview & Flasher -->
+    <section class="stage-col" aria-label="Live preview and USB flasher">
+      <div class="stage-bar">
+        <div class="segmented" role="group" aria-label="Preview viewport">
+          <button class="seg-btn active" data-viewport="mobile">Mobile</button>
+          <button class="seg-btn" data-viewport="desktop">Desktop</button>
         </div>
-        <div class="size-meter" id="sizeMeter">
-          BUNDLE: <strong>0.0 KB</strong> / 448 KB (0x190000)
+        <div class="capacity-pill" id="capacityPill">0.0 KB / 448 KB</div>
+      </div>
+
+      <div class="preview-canvas">
+        <div class="device-shell" id="deviceShell">
+          <iframe class="preview-iframe" id="previewIframe" title="Hosted site preview" sandbox="allow-scripts allow-downloads"></iframe>
         </div>
       </div>
 
-      <div class="preview-stage">
-        <iframe id="previewFrame" class="preview-frame mobile" title="Live website preview" sandbox="allow-scripts"></iframe>
-      </div>
-
-      <div class="flash-dock">
-        <div class="flash-header">
-          <div>
-            <div class="flash-title">ESP32 USB Flasher (WebSerial · esptool-js)</div>
-            <div style="font-family:var(--font-mono);font-size:11px;color:var(--text-muted);" id="serialHint">
-              Plug in your ESP32 via USB (Chrome / Edge) and flash your customized site to 0x190000.
-            </div>
+      <div class="flash-bar">
+        <div class="flash-top">
+          <div class="flash-meta">
+            <h3>Flash Directly to ESP32 over USB</h3>
+            <p id="flashHint">Plug in your ESP32 (Chrome or Edge) and click Flash to write your site &amp; WiFi config to 0x190000.</p>
           </div>
-          <div class="flash-actions">
-            <button class="btn btn-solid" id="flashSiteBtn">⚡ Flash Website to ESP32</button>
-            <button class="btn btn-ghost" id="clearLogBtn">Clear Log</button>
+          <div style="display:flex;gap:8px;align-items:center;">
+            <button class="btn btn-secondary btn-sm" id="resetBtn">Reset</button>
+            <button class="btn btn-primary" id="flashBtn">Flash to ESP32</button>
           </div>
         </div>
 
-        <div class="progress-track" aria-label="Flash progress">
-          <div class="progress-fill" id="progressFill"></div>
+        <div class="progress-wrap" id="progressWrap">
+          <div class="progress-track"><div class="progress-fill" id="progressFill"></div></div>
+          <div class="flash-status">
+            <span id="flashStatusText">Ready</span>
+            <span id="flashPct">0%</span>
+          </div>
         </div>
-
-        <div class="flash-log" id="flashLog" role="log" aria-live="polite"></div>
       </div>
     </section>
   </main>
 
   <script type="module">
-    /* =========================================================================
-       STATE & DEFAULT LINKS
-       ========================================================================= */
     const STORAGE_OFFSET = 0x190000;
-    const STORAGE_MAX_BYTES = 0x70000; // 448 KB
+    const STORAGE_MAX_BYTES = 0x70000;
+    const LS_KEY = 'micro_web_studio_v2';
 
-    let currentTemplate = 'portfolio';
-    let links = [
-      { label: 'GitHub', url: 'https://github.com/LEDGNDARYbrahmin/Micro_Web' },
-      { label: 'ESP-Viper Project', url: 'https://ledgndarybrahmin.github.io/ESP-Viper/' },
-      { label: 'Email Me', url: 'mailto:hello@example.com' }
-    ];
-
-    const els = {
-      siteName: document.getElementById('siteName'),
-      siteRole: document.getElementById('siteRole'),
-      siteBio: document.getElementById('siteBio'),
-      accentColor: document.getElementById('accentColor'),
-      bgStyle: document.getElementById('bgStyle'),
-      showStats: document.getElementById('showStats'),
-      apSsid: document.getElementById('apSsid'),
-      apPassword: document.getElementById('apPassword'),
-      mdnsHost: document.getElementById('mdnsHost'),
-      configPreview: document.getElementById('configPreview'),
-      customHtmlToggle: document.getElementById('customHtmlToggle'),
-      rawHtmlEditor: document.getElementById('rawHtmlEditor'),
-      linksContainer: document.getElementById('linksContainer'),
-      previewFrame: document.getElementById('previewFrame'),
-      sizeMeter: document.getElementById('sizeMeter'),
-      flashSiteBtn: document.getElementById('flashSiteBtn'),
-      progressFill: document.getElementById('progressFill'),
-      flashLog: document.getElementById('flashLog')
+    const DEFAULT_STATE = {
+      template: 'vcard',
+      theme: 'light',
+      accent: '#111113',
+      name: 'Jagannath',
+      company: 'Micro_Web Labs',
+      role: 'Embedded Systems & Product Engineer',
+      bio: 'Building minimal hardware & software tools. Tap below to save my contact or explore my work.',
+      email: 'hello@example.com',
+      phone: '+1 555 019 2834',
+      highlights: 'ESP-IDF, Embedded C, WebSerial, IoT Design',
+      links: [
+        { label: 'GitHub', url: 'https://github.com/LEDGNDARYbrahmin/Micro_Web' },
+        { label: 'Website', url: 'https://ledgndarybrahmin.github.io/ESP-Viper/' },
+        { label: 'LinkedIn', url: 'https://linkedin.com' }
+      ],
+      qrEnabled: true,
+      qrMode: 'url',
+      qrUrl: 'https://github.com/LEDGNDARYbrahmin/Micro_Web',
+      qrCaption: 'Scan to open link',
+      wifiSsid: 'Know Me By Jagannath',
+      wifiPass: '',
+      mdnsHost: 'portfolio',
+      rawMode: false
     };
 
-    function log(msg, dim = false) {
-      const ts = new Date().toTimeString().split(' ')[0];
-      const div = document.createElement('div');
-      if (dim) div.className = 'log-dim';
-      div.textContent = `[${ts}] ${msg}`;
-      els.flashLog.appendChild(div);
-      els.flashLog.scrollTop = els.flashLog.scrollHeight;
+    let state = loadState();
+
+    function loadState() {
+      try {
+        const saved = JSON.parse(localStorage.getItem(LS_KEY));
+        if (saved && typeof saved === 'object') return { ...DEFAULT_STATE, ...saved };
+      } catch (_) {}
+      return structuredClone(DEFAULT_STATE);
     }
 
-    function escapeHtml(str) {
-      return String(str)
+    function saveState() {
+      try { localStorage.setItem(LS_KEY, JSON.stringify(state)); } catch (_) {}
+    }
+
+    const $ = (id) => document.getElementById(id);
+
+    function esc(s) {
+      return String(s || '')
         .replace(/&/g, '&amp;')
         .replace(/</g, '&lt;')
         .replace(/>/g, '&gt;')
         .replace(/"/g, '&quot;');
     }
 
-    /* =========================================================================
-       HTML SITE GENERATOR (Self-contained, offline-ready for ESP32)
-       ========================================================================= */
-    function getConfigObj() {
-      return {
-        ssid: els.apSsid.value.trim() || 'Micro_Web',
-        password: els.apPassword.value.trim(),
-        hostname: (els.mdnsHost.value.trim() || 'portfolio').replace(/[^a-zA-Z0-9-]/g, '').toLowerCase()
-      };
+    function initials(name) {
+      return (name || 'MW')
+        .trim()
+        .split(/\s+/)
+        .slice(0, 2)
+        .map((w) => w[0]?.toUpperCase() || '')
+        .join('') || 'MW';
     }
 
-    function generateSiteHtml() {
-      const name = escapeHtml(els.siteName.value.trim() || 'Micro_Web');
-      const role = escapeHtml(els.siteRole.value.trim());
-      const bio = escapeHtml(els.siteBio.value.trim());
-      const accent = els.accentColor.value || '#ffffff';
-      const theme = els.bgStyle.value;
-      const showStats = els.showStats.checked;
+    /* =========================================================================
+       REAL SCANNABLE SVG QR GENERATOR (Baked into HTML — 100% offline capable)
+       ========================================================================= */
+    function getQrPayload() {
+      if (state.qrMode === 'wifi') {
+        const ssid = (state.wifiSsid || 'Micro_Web').replace(/([\\;,:"])/g, '\\$1');
+        const pass = (state.wifiPass || '').replace(/([\\;,:"])/g, '\\$1');
+        return pass.length >= 8
+          ? `WIFI:T:WPA;S:${ssid};P:${pass};;`
+          : `WIFI:T:nopass;S:${ssid};;`;
+      }
+      if (state.qrMode === 'vcard') {
+        return `MECARD:N:${state.name};ORG:${state.company};TEL:${state.phone};EMAIL:${state.email};URL:${state.qrUrl};;`;
+      }
+      return state.qrUrl || 'http://192.168.4.1';
+    }
 
-      const palette = theme === 'paper'
-        ? { bg: '#f6f6f7', card: '#ffffff', text: '#0b0b0d', muted: '#5c5c66', border: 'rgba(0,0,0,0.12)' }
-        : theme === 'slate'
-        ? { bg: '#0b0f19', card: '#121826', text: '#f3f4f6', muted: '#9ca3af', border: 'rgba(255,255,255,0.12)' }
-        : { bg: '#000000', card: '#0a0a0c', text: '#ffffff', muted: '#8a8a94', border: 'rgba(255,255,255,0.15)' };
+    function buildQrSvg(text, fgColor = '#111113') {
+      try {
+        if (typeof window.qrcode === 'function') {
+          const qr = window.qrcode(0, 'M');
+          qr.addData(text);
+          qr.make();
+          const count = qr.getModuleCount();
+          const pad = 2;
+          const size = count + pad * 2;
+          let rects = '';
+          for (let r = 0; r < count; r++) {
+            for (let c = 0; c < count; c++) {
+              if (qr.isDark(r, c)) {
+                rects += `<rect x="${c + pad}" y="${r + pad}" width="1" height="1" fill="${fgColor}"/>`;
+              }
+            }
+          }
+          return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${size} ${size}" shape-rendering="crispEdges" style="width:132px;height:132px;display:block;border-radius:6px;background:#ffffff;">${rects}</svg>`;
+        }
+      } catch (_) {}
+      // Offline fallback to ESP32 built-in /api/qr endpoint
+      return `<img src="/api/qr?url=${encodeURIComponent(text)}" alt="QR Code" style="width:132px;height:132px;display:block;border-radius:6px;background:#fff;">`;
+    }
 
-      const badgeLabel = currentTemplate === 'vcard'
-        ? 'DIGITAL CARD // ESP32'
-        : currentTemplate === 'linkhub'
-        ? 'LINK HUB // MICRO_WEB'
-        : currentTemplate === 'event'
-        ? 'EVENT PORTAL // LIVE'
-        : 'MICRO_WEB // HOSTED ON ESP32';
+    /* =========================================================================
+       PRODUCTION TEMPLATE RENDERER (Zero hardware telemetry!)
+       ========================================================================= */
+    function generateHtml() {
+      const themes = {
+        light: { bg: '#f6f6f8', card: '#ffffff', text: '#111113', muted: '#5e5e66', subtle: '#f1f1f4', border: '#e5e5ea' },
+        warm:  { bg: '#f4f1ea', card: '#fdfcf9', text: '#1c1917', muted: '#6b655e', subtle: '#ede8de', border: '#e2dcd0' },
+        dark:  { bg: '#09090b', card: '#111114', text: '#fafafa', muted: '#a1a1aa', subtle: '#1a1a1f', border: '#26262c' }
+      };
+      const t = themes[state.theme] || themes.light;
+      const accent = state.accent || '#111113';
+      const accentText = (state.theme === 'dark' && accent === '#111113') ? '#fafafa' : accent;
+      const btnBg = (state.theme === 'dark' && accent === '#111113') ? '#fafafa' : accent;
+      const btnFg = (state.theme === 'dark' && accent === '#111113') ? '#09090b' : '#ffffff';
 
-      const linksMarkup = links
-        .filter((l) => l.label.trim())
-        .map((l) => `<a class="link-btn" href="${escapeHtml(l.url || '#')}" target="_blank" rel="noopener"><span>${escapeHtml(l.label)}</span><span>→</span></a>`)
+      const chips = (state.highlights || '')
+        .split(',')
+        .map((s) => s.trim())
+        .filter(Boolean)
+        .map((c) => `<span class="chip">${esc(c)}</span>`)
         .join('');
 
-      const statsMarkup = showStats ? `
-        <div class="stats" id="statsBar">
-          <div><span>CHIP</span><strong id="stChip">ESP32</strong></div>
-          <div><span>UPTIME</span><strong id="stUp">0s</strong></div>
-          <div><span>CLIENTS</span><strong id="stCli">1</strong></div>
-        </div>
+      const linkButtons = (state.links || [])
+        .filter((l) => l.label.trim())
+        .map((l) => `<a class="link" href="${esc(l.url || '#')}" target="_blank" rel="noopener"><span>${esc(l.label)}</span><span class="arr">↗</span></a>`)
+        .join('');
+
+      const qrSection = state.qrEnabled ? `
+        <div class="qr-box">
+          ${buildQrSvg(getQrPayload(), '#111113')}
+          <div class="qr-meta">
+            <div class="qr-title">${esc(state.qrCaption || 'Scan QR')}</div>
+            <div class="qr-sub">${state.qrMode === 'wifi' ? esc('WiFi: ' + state.wifiSsid) : state.qrMode === 'vcard' ? 'Save contact directly' : esc(state.qrUrl)}</div>
+          </div>
+        </div>` : '';
+
+      // vCard Save Contact button (offline Blob download — works on iOS/Android over ESP32 AP!)
+      const vcardScript = state.template === 'vcard' ? `
         <script>
-          fetch('/api/stats').then(r=>r.json()).then(d=>{
-            document.getElementById('stChip').textContent=d.chip||'ESP32';
-            document.getElementById('stUp').textContent=(d.uptime||0)+'s';
-            document.getElementById('stCli').textContent=d.clients??1;
-          }).catch(()=>{});
+          function saveVCard(){
+            var v=[
+              'BEGIN:VCARD','VERSION:3.0',
+              'FN:${esc(state.name)}',
+              'ORG:${esc(state.company)}',
+              'TITLE:${esc(state.role)}',
+              'TEL;TYPE=CELL:${esc(state.phone)}',
+              'EMAIL:${esc(state.email)}',
+              'URL:${esc(state.qrUrl)}',
+              'END:VCARD'
+            ].join('\\r\\n');
+            var a=document.createElement('a');
+            a.href=URL.createObjectURL(new Blob([v],{type:'text/vcard'}));
+            a.download='${esc((state.name || 'contact').toLowerCase().replace(/[^a-z0-9]+/g, '-'))}.vcf';
+            a.click();
+          }
         <\/script>` : '';
+
+      let bodyInner = '';
+      if (state.template === 'vcard') {
+        bodyInner = `
+          <div class="card">
+            <div class="vcard-head">
+              <div class="avatar">${esc(initials(state.name))}</div>
+              <div>
+                <div class="eyebrow">${esc(state.company)}</div>
+                <h1>${esc(state.name)}</h1>
+                <div class="role">${esc(state.role)}</div>
+              </div>
+            </div>
+            <p class="bio">${esc(state.bio)}</p>
+            <div class="cta-row">
+              <button class="cta" onclick="saveVCard()">Save Contact (.vcf)</button>
+              ${state.email ? `<a class="cta-sec" href="mailto:${esc(state.email)}">Email</a>` : ''}
+            </div>
+            ${linkButtons ? `<div class="links">${linkButtons}</div>` : ''}
+            ${qrSection}
+          </div>`;
+      } else if (state.template === 'linkhub') {
+        bodyInner = `
+          <div class="card center">
+            <div class="avatar lg">${esc(initials(state.name))}</div>
+            <h1>${esc(state.name)}</h1>
+            <div class="role">${esc(state.role)}</div>
+            <p class="bio">${esc(state.bio)}</p>
+            ${linkButtons ? `<div class="links">${linkButtons}</div>` : ''}
+            ${qrSection}
+          </div>`;
+      } else if (state.template === 'event') {
+        bodyInner = `
+          <div class="card">
+            <div class="eyebrow">${esc(state.company || 'LIVE EVENT')}</div>
+            <h1>${esc(state.name)}</h1>
+            <div class="role">${esc(state.role)}</div>
+            <p class="bio">${esc(state.bio)}</p>
+            ${chips ? `<div class="chips">${chips}</div>` : ''}
+            ${linkButtons ? `<div class="links">${linkButtons}</div>` : ''}
+            ${qrSection}
+          </div>`;
+      } else if (state.template === 'cafe') {
+        bodyInner = `
+          <div class="card center">
+            <div class="eyebrow">WELCOME TO</div>
+            <h1>${esc(state.name)}</h1>
+            <div class="role">${esc(state.role)}</div>
+            <p class="bio">${esc(state.bio)}</p>
+            ${chips ? `<div class="chips center">${chips}</div>` : ''}
+            ${linkButtons ? `<div class="links">${linkButtons}</div>` : ''}
+            ${qrSection}
+          </div>`;
+      } else if (state.template === 'product') {
+        bodyInner = `
+          <div class="card">
+            <div class="eyebrow">${esc(state.company)}</div>
+            <h1 style="font-size:32px;letter-spacing:-0.03em;">${esc(state.name)}</h1>
+            <div class="role">${esc(state.role)}</div>
+            <p class="bio">${esc(state.bio)}</p>
+            ${chips ? `<div class="chips">${chips}</div>` : ''}
+            ${linkButtons ? `<div class="links">${linkButtons}</div>` : ''}
+            ${qrSection}
+          </div>`;
+      } else {
+        // Minimal Portfolio
+        bodyInner = `
+          <div class="card">
+            <div class="eyebrow">${esc(state.company)}</div>
+            <h1>${esc(state.name)}</h1>
+            <div class="role">${esc(state.role)}</div>
+            <p class="bio">${esc(state.bio)}</p>
+            ${chips ? `<div class="chips">${chips}</div>` : ''}
+            ${linkButtons ? `<div class="links">${linkButtons}</div>` : ''}
+            ${qrSection}
+          </div>`;
+      }
 
       return `<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>${name}</title>
+<title>${esc(state.name)}</title>
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
-body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;background:${palette.bg};color:${palette.text};min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px;line-height:1.55}
-.wrap{width:100%;max-width:440px;background:${palette.card};border:1px solid ${palette.border};border-radius:6px;padding:32px 24px}
-.tag{font-family:monospace;font-size:11px;letter-spacing:.16em;color:${palette.muted};text-transform:uppercase;margin-bottom:14px}
-h1{font-size:32px;font-weight:700;letter-spacing:-.02em;margin-bottom:6px;color:${palette.text}}
-.role{font-size:14px;color:${accent};font-family:monospace;margin-bottom:16px;opacity:.92}
-.bio{font-size:14px;color:${palette.muted};margin-bottom:24px}
-.links{display:flex;flex-direction:column;gap:10px;margin-bottom:24px}
-.link-btn{display:flex;justify-content:space-between;align-items:center;padding:12px 16px;border:1px solid ${palette.border};border-radius:4px;color:${palette.text};text-decoration:none;font-size:13px;font-weight:600;transition:border-color .2s,transform .15s}
-.link-btn:hover{border-color:${accent};transform:translateY(-1px)}
-.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;padding-top:18px;border-top:1px solid ${palette.border};font-family:monospace;font-size:11px}
-.stats span{display:block;color:${palette.muted};margin-bottom:2px}
-.stats strong{color:${palette.text};font-size:12px}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Inter,Roboto,sans-serif;background:${t.bg};color:${t.text};min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px;line-height:1.55;-webkit-font-smoothing:antialiased}
+.card{width:100%;max-width:420px;background:${t.card};border:1px solid ${t.border};border-radius:16px;padding:28px 24px;box-shadow:0 8px 30px rgba(0,0,0,0.04)}
+.card.center{text-align:center}
+.vcard-head{display:flex;align-items:center;gap:14px;margin-bottom:16px}
+.avatar{width:52px;height:52px;border-radius:12px;background:${btnBg};color:${btnFg};display:grid;place-items:center;font-weight:700;font-size:18px;flex-shrink:0}
+.avatar.lg{width:64px;height:64px;border-radius:50%;margin:0 auto 14px;font-size:20px}
+.eyebrow{font-size:11px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:${t.muted};margin-bottom:4px}
+h1{font-size:26px;font-weight:700;letter-spacing:-.025em;line-height:1.15;margin-bottom:4px}
+.role{font-size:13px;font-weight:500;color:${accentText};margin-bottom:14px}
+.bio{font-size:14px;color:${t.muted};margin-bottom:20px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:20px}
+.chips.center{justify-content:center}
+.chip{font-size:11px;font-weight:500;padding:4px 10px;border-radius:99px;background:${t.subtle};color:${t.text}}
+.cta-row{display:grid;grid-template-columns:1fr auto;gap:8px;margin-bottom:18px}
+.cta{padding:11px 16px;border-radius:8px;background:${btnBg};color:${btnFg};border:none;font-weight:600;font-size:13px;cursor:pointer;text-align:center}
+.cta-sec{padding:11px 16px;border-radius:8px;background:${t.subtle};color:${t.text};text-decoration:none;font-weight:600;font-size:13px;display:inline-flex;align-items:center}
+.links{display:flex;flex-direction:column;gap:8px;margin-bottom:20px}
+.link{display:flex;justify-content:space-between;align-items:center;padding:12px 14px;border:1px solid ${t.border};border-radius:10px;text-decoration:none;color:${t.text};font-size:13px;font-weight:500;transition:border-color .15s,background .15s}
+.link:hover{border-color:${accentText};background:${t.subtle}}
+.arr{color:${t.muted};font-size:14px}
+.qr-box{display:flex;align-items:center;gap:14px;padding:12px;border:1px solid ${t.border};border-radius:12px;background:${t.subtle};text-align:left}
+.qr-title{font-size:13px;font-weight:600;margin-bottom:2px}
+.qr-sub{font-size:11px;color:${t.muted};word-break:break-all}
 </style>
 </head>
 <body>
-<main class="wrap">
-  <div class="tag">${badgeLabel}</div>
-  <h1>${name}</h1>
-  ${role ? `<div class="role">${role}</div>` : ''}
-  ${bio ? `<p class="bio">${bio}</p>` : ''}
-  <div class="links">${linksMarkup}</div>
-  ${statsMarkup}
-</main>
+${bodyInner}
+${vcardScript}
 </body>
 </html>`;
     }
 
     /* =========================================================================
-       MWEB BINARY PACKER (Matches main/main.c MWEB_MAGIC format)
-       [0..3]  "MWEB"
-       [4..7]  uint32_t config_len (LE)
-       [8..11] uint32_t html_len   (LE)
-       [12..]  config.json + index.html
+       MWEB BINARY PACKER (Matches main/main.c at 0x190000)
        ========================================================================= */
+    function getConfigObj() {
+      return {
+        ssid: (state.wifiSsid || 'Micro_Web').trim(),
+        password: (state.wifiPass || '').trim(),
+        hostname: (state.mdnsHost || 'portfolio').trim().replace(/[^a-zA-Z0-9-]/g, '').toLowerCase()
+      };
+    }
+
     function buildMwebBundle() {
-      const encoder = new TextEncoder();
-      const cfgBytes = encoder.encode(JSON.stringify(getConfigObj()));
-      const htmlStr = els.customHtmlToggle.checked ? els.rawHtmlEditor.value : generateSiteHtml();
-      const htmlBytes = encoder.encode(htmlStr);
+      const enc = new TextEncoder();
+      const cfgBytes = enc.encode(JSON.stringify(getConfigObj()));
+      const htmlStr = state.rawMode ? $('rawHtml').value : generateHtml();
+      const htmlBytes = enc.encode(htmlStr);
 
       const totalLen = 12 + cfgBytes.length + htmlBytes.length;
-      const paddedLen = Math.ceil(totalLen / 4096) * 4096; // 4KB flash sector aligned
+      const paddedLen = Math.ceil(totalLen / 4096) * 4096;
       const buf = new Uint8Array(paddedLen);
       buf.fill(0xff);
 
-      buf[0] = 0x4d; // M
-      buf[1] = 0x57; // W
-      buf[2] = 0x45; // E
-      buf[3] = 0x42; // B
-
+      buf[0] = 0x4d; buf[1] = 0x57; buf[2] = 0x45; buf[3] = 0x42; // MWEB
       const view = new DataView(buf.buffer);
       view.setUint32(4, cfgBytes.length, true);
       view.setUint32(8, htmlBytes.length, true);
-
       buf.set(cfgBytes, 12);
       buf.set(htmlBytes, 12 + cfgBytes.length);
 
@@ -691,177 +969,219 @@ h1{font-size:32px;font-weight:700;letter-spacing:-.02em;margin-bottom:6px;color:
     }
 
     /* =========================================================================
-       RENDER UI & LIVE PREVIEW
+       UI SYNC & RENDERING
        ========================================================================= */
-    function renderLinks() {
-      els.linksContainer.innerHTML = links
-        .map((l, idx) => `
-          <div class="link-item">
-            <input class="input" data-link-label="${idx}" value="${escapeHtml(l.label)}" placeholder="Label">
-            <input class="input" data-link-url="${idx}" value="${escapeHtml(l.url)}" placeholder="https://...">
-            <button class="remove-btn" data-link-del="${idx}" title="Remove link">×</button>
+    function syncInputsFromState() {
+      $('surfaceTheme').value = state.theme;
+      $('nameInput').value = state.name;
+      $('companyInput').value = state.company;
+      $('roleInput').value = state.role;
+      $('bioInput').value = state.bio;
+      $('emailInput').value = state.email;
+      $('phoneInput').value = state.phone;
+      $('highlightsInput').value = state.highlights;
+      $('qrEnabled').checked = state.qrEnabled;
+      $('qrMode').value = state.qrMode;
+      $('qrUrl').value = state.qrUrl;
+      $('qrCaption').value = state.qrCaption;
+      $('wifiSsid').value = state.wifiSsid;
+      $('wifiPass').value = state.wifiPass;
+      $('mdnsHost').value = state.mdnsHost;
+      $('rawToggle').checked = state.rawMode;
+
+      document.querySelectorAll('.tpl-card').forEach((c) =>
+        c.classList.toggle('active', c.dataset.tpl === state.template)
+      );
+      document.querySelectorAll('.swatch').forEach((s) =>
+        s.classList.toggle('active', s.dataset.color === state.accent)
+      );
+      $('qrUrlWrap').style.display = state.qrMode === 'wifi' ? 'none' : 'flex';
+    }
+
+    function renderLinksEditor() {
+      $('linksList').innerHTML = state.links
+        .map((l, i) => `
+          <div class="link-row">
+            <input class="input" data-l-label="${i}" value="${esc(l.label)}" placeholder="Title">
+            <input class="input" data-l-url="${i}" value="${esc(l.url)}" placeholder="https://...">
+            <button class="icon-btn" data-l-del="${i}" aria-label="Remove link">×</button>
           </div>
         `)
         .join('');
 
-      els.linksContainer.querySelectorAll('[data-link-label]').forEach((inp) => {
-        inp.addEventListener('input', () => {
-          links[Number(inp.dataset.linkLabel)].label = inp.value;
-          updateAll();
-        });
+      $('linksList').querySelectorAll('[data-l-label]').forEach((inp) => {
+        inp.addEventListener('input', () => { state.links[+inp.dataset.lLabel].label = inp.value; update(); });
       });
-      els.linksContainer.querySelectorAll('[data-link-url]').forEach((inp) => {
-        inp.addEventListener('input', () => {
-          links[Number(inp.dataset.linkUrl)].url = inp.value;
-          updateAll();
-        });
+      $('linksList').querySelectorAll('[data-l-url]').forEach((inp) => {
+        inp.addEventListener('input', () => { state.links[+inp.dataset.lUrl].url = inp.value; update(); });
       });
-      els.linksContainer.querySelectorAll('[data-link-del]').forEach((btn) => {
-        btn.addEventListener('click', () => {
-          links.splice(Number(btn.dataset.linkDel), 1);
-          renderLinks();
-          updateAll();
-        });
+      $('linksList').querySelectorAll('[data-l-del]').forEach((btn) => {
+        btn.addEventListener('click', () => { state.links.splice(+btn.dataset.lDel, 1); renderLinksEditor(); update(); });
       });
     }
 
-    function updateAll() {
-      const cfg = getConfigObj();
-      els.configPreview.textContent = JSON.stringify(cfg, null, 2);
-
-      if (!els.customHtmlToggle.checked) {
-        els.rawHtmlEditor.value = generateSiteHtml();
-      }
-
+    function update() {
+      saveState();
+      if (!state.rawMode) $('rawHtml').value = generateHtml();
       const { totalLen, htmlStr } = buildMwebBundle();
-      els.previewFrame.srcdoc = htmlStr;
+      $('previewIframe').srcdoc = htmlStr;
 
       const kb = (totalLen / 1024).toFixed(1);
       const over = totalLen > STORAGE_MAX_BYTES;
-      els.sizeMeter.innerHTML = `BUNDLE: <strong style="color:${over ? '#ff4d4d' : '#fff'}">${kb} KB</strong> / 448 KB (0x190000)`;
-      els.flashSiteBtn.disabled = over || !('serial' in navigator);
+      $('capacityPill').textContent = `${kb} KB / 448 KB`;
+      $('capacityPill').style.color = over ? 'var(--danger)' : 'var(--ink-secondary)';
+
+      const disabled = over || !('serial' in navigator);
+      $('flashBtn').disabled = disabled;
+      $('topFlashBtn').disabled = disabled;
     }
 
     /* =========================================================================
-       WEBSERIAL FLASHING VIA ESPTOOL-JS
+       CLEAN PRODUCTION USB FLASHER (esptool-js)
        ========================================================================= */
-    function uint8ToBinaryString(u8) {
-      let str = '';
-      for (let i = 0; i < u8.length; i++) str += String.fromCharCode(u8[i]);
-      return str;
+    function u8ToBinStr(u8) {
+      let s = '';
+      for (let i = 0; i < u8.length; i++) s += String.fromCharCode(u8[i]);
+      return s;
     }
 
-    els.flashSiteBtn.addEventListener('click', async () => {
-      if (!('serial' in navigator)) {
-        log('WebSerial is not supported in this browser. Use Chrome or Edge.', true);
-        return;
-      }
+    function setProgress(text, pct) {
+      $('progressWrap').classList.add('visible');
+      $('flashStatusText').textContent = text;
+      $('flashPct').textContent = `${pct}%`;
+      $('progressFill').style.width = `${pct}%`;
+    }
 
+    async function flashDevice() {
+      if (!('serial' in navigator)) return;
       const { buf, totalLen } = buildMwebBundle();
-      if (totalLen > STORAGE_MAX_BYTES) {
-        log('Error: Website bundle exceeds 448 KB storage partition limit.');
-        return;
-      }
+      if (totalLen > STORAGE_MAX_BYTES) return;
 
-      els.flashSiteBtn.disabled = true;
-      els.progressFill.style.width = '0%';
-      log('Loading esptool-js module...');
+      $('flashBtn').disabled = true;
+      $('topFlashBtn').disabled = true;
+      setProgress('Loading USB flasher...', 5);
 
       let transport = null;
       try {
         const esptool = await import('https://unpkg.com/esptool-js@0.4.5/bundle.js');
         const port = await navigator.serial.requestPort({
           filters: [
-            { usbVendorId: 0x303a }, // Espressif Native USB (ESP32-C6 / S3 / C3)
-            { usbVendorId: 0x10c4 }, // CP2102
-            { usbVendorId: 0x1a86 }, // CH340
-            { usbVendorId: 0x0403 }  // FTDI
+            { usbVendorId: 0x303a },
+            { usbVendorId: 0x10c4 },
+            { usbVendorId: 0x1a86 },
+            { usbVendorId: 0x0403 }
           ]
         });
 
         transport = new esptool.Transport(port, true);
-        const terminal = {
-          clean: () => {},
-          writeLine: (data) => log(data, true),
-          write: (data) => { if (data && data.trim()) log(data.trim(), true); }
-        };
-
         const loader = new esptool.ESPLoader({
           transport,
           baudrate: 460800,
-          terminal
+          terminal: { clean() {}, writeLine() {}, write() {} }
         });
 
-        log('Connecting to ESP32 bootloader (hold BOOT if needed)...');
-        const chip = await loader.main();
-        log(`Connected! Detected chip: ${chip}`);
+        setProgress('Connecting to ESP32...', 15);
+        await loader.main();
 
-        log(`Flashing MWEB bundle (${(buf.length / 1024).toFixed(1)} KB) to 0x190000...`);
+        setProgress('Writing website to flash...', 25);
         await loader.writeFlash({
-          fileArray: [{ data: uint8ToBinaryString(buf), address: STORAGE_OFFSET }],
+          fileArray: [{ data: u8ToBinStr(buf), address: STORAGE_OFFSET }],
           flashSize: 'keep',
           eraseAll: false,
           compress: true,
-          reportProgress: (_idx, written, total) => {
-            const pct = Math.round((written / total) * 100);
-            els.progressFill.style.width = `${pct}%`;
+          reportProgress: (_i, written, total) => {
+            const pct = Math.min(98, 25 + Math.round((written / total) * 73));
+            setProgress('Writing website to flash...', pct);
           }
         });
 
-        log('Resetting ESP32...');
         await loader.hardReset();
-        els.progressFill.style.width = '100%';
-        log(`SUCCESS! Connect to WiFi "${getConfigObj().ssid}" to see your live website.`);
+        setProgress(`Done! Join WiFi "${getConfigObj().ssid}"`, 100);
       } catch (err) {
-        log(`Flash error: ${err.message || err}`);
+        setProgress(`Error: ${err.message || err}`, 0);
       } finally {
         try { if (transport) await transport.disconnect(); } catch (_) {}
-        els.flashSiteBtn.disabled = false;
+        $('flashBtn').disabled = false;
+        $('topFlashBtn').disabled = false;
       }
-    });
+    }
 
     /* =========================================================================
-       EVENTS & DOWNLOADS
+       EVENT BINDINGS
        ========================================================================= */
-    document.querySelectorAll('.pane-tab').forEach((tab) => {
-      tab.addEventListener('click', () => {
-        document.querySelectorAll('.pane-tab').forEach((t) => t.classList.remove('active'));
-        document.querySelectorAll('.tab-body').forEach((b) => b.classList.remove('active'));
-        tab.classList.add('active');
-        document.getElementById(`tab-${tab.dataset.tab}`).classList.add('active');
+    document.querySelectorAll('.tab-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.tab-btn').forEach((b) => b.classList.remove('active'));
+        document.querySelectorAll('.tab-panel').forEach((p) => p.classList.remove('active'));
+        btn.classList.add('active');
+        $(`panel-${btn.dataset.tab}`).classList.add('active');
       });
     });
 
     document.querySelectorAll('.tpl-card').forEach((card) => {
       card.addEventListener('click', () => {
-        currentTemplate = card.dataset.tpl;
-        document.querySelectorAll('.tpl-card').forEach((c) => c.classList.remove('active'));
-        card.classList.add('active');
-        els.customHtmlToggle.checked = false;
-        updateAll();
+        state.template = card.dataset.tpl;
+        state.rawMode = false;
+        syncInputsFromState();
+        update();
       });
     });
 
-    document.querySelectorAll('[data-view]').forEach((btn) => {
+    document.querySelectorAll('.swatch').forEach((s) => {
+      s.addEventListener('click', () => {
+        state.accent = s.dataset.color;
+        syncInputsFromState();
+        update();
+      });
+    });
+
+    document.querySelectorAll('[data-viewport]').forEach((btn) => {
       btn.addEventListener('click', () => {
-        document.querySelectorAll('[data-view]').forEach((b) => b.classList.remove('active'));
+        document.querySelectorAll('[data-viewport]').forEach((b) => b.classList.remove('active'));
         btn.classList.add('active');
-        els.previewFrame.classList.toggle('mobile', btn.dataset.view === 'mobile');
+        $('deviceShell').classList.toggle('desktop', btn.dataset.viewport === 'desktop');
       });
     });
 
-    document.getElementById('addLinkBtn').addEventListener('click', () => {
-      links.push({ label: 'New Link', url: 'https://' });
-      renderLinks();
-      updateAll();
+    const bindings = [
+      ['surfaceTheme', 'theme'], ['nameInput', 'name'], ['companyInput', 'company'],
+      ['roleInput', 'role'], ['bioInput', 'bio'], ['emailInput', 'email'],
+      ['phoneInput', 'phone'], ['highlightsInput', 'highlights'],
+      ['qrMode', 'qrMode'], ['qrUrl', 'qrUrl'], ['qrCaption', 'qrCaption'],
+      ['wifiSsid', 'wifiSsid'], ['wifiPass', 'wifiPass'], ['mdnsHost', 'mdnsHost']
+    ];
+    bindings.forEach(([id, key]) => {
+      $(id).addEventListener('input', () => {
+        state[key] = $(id).value;
+        if (key === 'qrMode') $('qrUrlWrap').style.display = state.qrMode === 'wifi' ? 'none' : 'flex';
+        update();
+      });
+      $(id).addEventListener('change', () => {
+        state[key] = $(id).value;
+        if (key === 'qrMode') $('qrUrlWrap').style.display = state.qrMode === 'wifi' ? 'none' : 'flex';
+        update();
+      });
     });
 
-    ['siteName', 'siteRole', 'siteBio', 'accentColor', 'bgStyle', 'showStats', 'apSsid', 'apPassword', 'mdnsHost', 'customHtmlToggle', 'rawHtmlEditor'].forEach((id) => {
-      els[id].addEventListener('input', updateAll);
-      els[id].addEventListener('change', updateAll);
+    $('qrEnabled').addEventListener('change', () => { state.qrEnabled = $('qrEnabled').checked; update(); });
+    $('rawToggle').addEventListener('change', () => { state.rawMode = $('rawToggle').checked; update(); });
+    $('rawHtml').addEventListener('input', () => { if (state.rawMode) update(); });
+
+    $('addLinkBtn').addEventListener('click', () => {
+      state.links.push({ label: 'New Link', url: 'https://' });
+      renderLinksEditor();
+      update();
     });
 
-    document.getElementById('downloadHtmlBtn').addEventListener('click', () => {
+    $('resetBtn').addEventListener('click', () => {
+      state = structuredClone(DEFAULT_STATE);
+      localStorage.removeItem(LS_KEY);
+      syncInputsFromState();
+      renderLinksEditor();
+      update();
+    });
+
+    $('exportHtmlBtn').addEventListener('click', () => {
       const { htmlStr } = buildMwebBundle();
       const a = document.createElement('a');
       a.href = URL.createObjectURL(new Blob([htmlStr], { type: 'text/html' }));
@@ -869,27 +1189,24 @@ h1{font-size:32px;font-weight:700;letter-spacing:-.02em;margin-bottom:6px;color:
       a.click();
     });
 
-    document.getElementById('downloadBinBtn').addEventListener('click', () => {
+    $('exportBinBtn').addEventListener('click', () => {
       const { buf } = buildMwebBundle();
       const a = document.createElement('a');
       a.href = URL.createObjectURL(new Blob([buf], { type: 'application/octet-stream' }));
       a.download = 'storage_mweb.bin';
       a.click();
-      log('Downloaded storage_mweb.bin — flash with: esptool.py write_flash 0x190000 storage_mweb.bin');
     });
 
-    document.getElementById('clearLogBtn').addEventListener('click', () => {
-      els.flashLog.innerHTML = '';
-      els.progressFill.style.width = '0%';
-    });
+    $('flashBtn').addEventListener('click', flashDevice);
+    $('topFlashBtn').addEventListener('click', flashDevice);
 
     if (!('serial' in navigator)) {
-      document.getElementById('serialHint').textContent = 'WebSerial requires Chrome or Edge over HTTPS/localhost. You can still design & download storage_mweb.bin!';
+      $('flashHint').textContent = 'Use Chrome or Edge over HTTPS to flash directly over USB, or click "Download .bin".';
     }
 
-    log('Micro_Web Studio ready. Customize your site on the left, then click "Flash Website to ESP32".', true);
-    renderLinks();
-    updateAll();
+    syncInputsFromState();
+    renderLinksEditor();
+    update();
   </script>
 </body>
 </html>
