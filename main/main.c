@@ -670,8 +670,7 @@ static httpd_handle_t start_webserver(void) {
 void app_main(void) {
   ESP_LOGI(TAG, "");
   ESP_LOGI(TAG, "╔══════════════════════════════════════╗");
-  ESP_LOGI(TAG, "║     Cosmic Portfolio — ESP32         ║");
-  ESP_LOGI(TAG, "║     by Jagannath                     ║");
+  ESP_LOGI(TAG, "║         AirCard — ESP32              ║");
   ESP_LOGI(TAG, "╚══════════════════════════════════════╝");
   ESP_LOGI(TAG, "");
 
@@ -722,7 +721,7 @@ void app_main(void) {
   start_webserver();
 
   ESP_LOGI(TAG, "");
-  ESP_LOGI(TAG, "🚀 Micro_Web is LIVE!");
+  ESP_LOGI(TAG, "🚀 AirCard is LIVE!");
   ESP_LOGI(TAG, "   Connect to WiFi: \"%s\"", s_cfg.ssid);
   ESP_LOGI(TAG, "   The portal will pop up automatically.");
   ESP_LOGI(TAG, "   Or visit: http://%s", PORTAL_IP);

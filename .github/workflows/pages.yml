@@ -1,4 +1,4 @@
-name: Deploy Micro_Web Studio to GitHub Pages
+name: Deploy AirCard Studio to GitHub Pages
 
 on:
   push:

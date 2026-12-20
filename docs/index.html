@@ -3,8 +3,10 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Micro_Web — Design &amp; Flash Your Pocket Website</title>
+  <title>AirCard — Design &amp; Flash Your Wireless Pocket Site</title>
   <meta name="description" content="Design a minimal digital business card, portfolio, or micro-website and flash it directly to an ESP32 over USB.">
+  <link rel="icon" type="image/svg+xml" href="./aircard-icon.svg">
+  <link rel="apple-touch-icon" href="./aircard-icon.svg">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
@@ -72,16 +74,12 @@
     }
 
     .brand-dot {
-      width: 24px;
-      height: 24px;
-      border-radius: 6px;
-      background: var(--ink);
-      color: #fff;
+      width: 28px;
+      height: 28px;
+      border-radius: 7px;
+      overflow: hidden;
       display: grid;
       place-items: center;
-      font-family: var(--font-mono);
-      font-size: 11px;
-      font-weight: 600;
     }
 
     .brand-sub {
@@ -434,9 +432,18 @@
 <body>
   <header class="topbar">
     <div class="brand">
-      <span class="brand-dot">μW</span>
-      <span>Micro_Web</span>
-      <span class="brand-sub">Pocket Website Builder</span>
+      <span class="brand-dot" aria-hidden="true">
+        <svg width="28" height="28" viewBox="0 0 128 128" fill="none">
+          <rect width="128" height="128" rx="28" fill="#111113"/>
+          <rect x="24" y="42" width="66" height="50" rx="10" stroke="#FFFFFF" stroke-width="6.5"/>
+          <rect x="36" y="56" width="16" height="12" rx="3" fill="#FFFFFF"/>
+          <path d="M36 78 H64" stroke="#FFFFFF" stroke-width="5.5" stroke-linecap="round" opacity="0.65"/>
+          <path d="M84 30 A16 16 0 0 1 100 46" stroke="#FFFFFF" stroke-width="6.5" stroke-linecap="round"/>
+          <path d="M84 17 A29 29 0 0 1 113 46" stroke="#FFFFFF" stroke-width="6.5" stroke-linecap="round" opacity="0.55"/>
+        </svg>
+      </span>
+      <span>AirCard</span>
+      <span class="brand-sub">Wireless Card &amp; Site Builder</span>
     </div>
     <div class="top-actions">
       <button class="btn btn-secondary btn-sm" id="exportHtmlBtn">Export HTML</button>
@@ -518,7 +525,7 @@
           </div>
           <div class="field">
             <label for="companyInput">Company / Label</label>
-            <input class="input" id="companyInput" value="Micro_Web Labs">
+            <input class="input" id="companyInput" value="AirCard Studio">
           </div>
         </div>
 
@@ -577,7 +584,7 @@
 
         <div class="field" id="qrUrlWrap">
           <label for="qrUrl">QR Target URL</label>
-          <input class="input" id="qrUrl" value="https://github.com/LEDGNDARYbrahmin/Micro_Web">
+          <input class="input" id="qrUrl" value="https://github.com/LEDGNDARYbrahmin/AirCard">
         </div>
 
         <div class="field">
@@ -660,31 +667,31 @@
   <script type="module">
     const STORAGE_OFFSET = 0x190000;
     const STORAGE_MAX_BYTES = 0x70000;
-    const LS_KEY = 'micro_web_studio_v2';
+    const LS_KEY = 'aircard_studio_v1';
 
     const DEFAULT_STATE = {
       template: 'vcard',
       theme: 'light',
       accent: '#111113',
       name: 'Jagannath',
-      company: 'Micro_Web Labs',
+      company: 'AirCard Studio',
       role: 'Embedded Systems & Product Engineer',
       bio: 'Building minimal hardware & software tools. Tap below to save my contact or explore my work.',
       email: 'hello@example.com',
       phone: '+1 555 019 2834',
       highlights: 'ESP-IDF, Embedded C, WebSerial, IoT Design',
       links: [
-        { label: 'GitHub', url: 'https://github.com/LEDGNDARYbrahmin/Micro_Web' },
+        { label: 'GitHub', url: 'https://github.com/LEDGNDARYbrahmin/AirCard' },
         { label: 'Website', url: 'https://ledgndarybrahmin.github.io/ESP-Viper/' },
         { label: 'LinkedIn', url: 'https://linkedin.com' }
       ],
       qrEnabled: true,
       qrMode: 'url',
-      qrUrl: 'https://github.com/LEDGNDARYbrahmin/Micro_Web',
+      qrUrl: 'https://github.com/LEDGNDARYbrahmin/AirCard',
       qrCaption: 'Scan to open link',
-      wifiSsid: 'Know Me By Jagannath',
+      wifiSsid: 'AirCard — Jagannath',
       wifiPass: '',
-      mdnsHost: 'portfolio',
+      mdnsHost: 'aircard',
       rawMode: false
     };
 
@@ -726,7 +733,7 @@
        ========================================================================= */
     function getQrPayload() {
       if (state.qrMode === 'wifi') {
-        const ssid = (state.wifiSsid || 'Micro_Web').replace(/([\\;,:"])/g, '\\$1');
+        const ssid = (state.wifiSsid || 'AirCard').replace(/([\\;,:"])/g, '\\$1');
         const pass = (state.wifiPass || '').replace(/([\\;,:"])/g, '\\$1');
         return pass.length >= 8
           ? `WIFI:T:WPA;S:${ssid};P:${pass};;`
@@ -941,9 +948,9 @@ ${vcardScript}
        ========================================================================= */
     function getConfigObj() {
       return {
-        ssid: (state.wifiSsid || 'Micro_Web').trim(),
+        ssid: (state.wifiSsid || 'AirCard').trim(),
         password: (state.wifiPass || '').trim(),
-        hostname: (state.mdnsHost || 'portfolio').trim().replace(/[^a-zA-Z0-9-]/g, '').toLowerCase()
+        hostname: (state.mdnsHost || 'aircard').trim().replace(/[^a-zA-Z0-9-]/g, '').toLowerCase()
       };
     }
 
@@ -1193,7 +1200,7 @@ ${vcardScript}
       const { buf } = buildMwebBundle();
       const a = document.createElement('a');
       a.href = URL.createObjectURL(new Blob([buf], { type: 'application/octet-stream' }));
-      a.download = 'storage_mweb.bin';
+      a.download = 'aircard_storage.bin';
       a.click();
     });
 
