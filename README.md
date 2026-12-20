@@ -32,7 +32,7 @@ Turn any ESP32 into an instant **wireless digital business card and pocket websi
 │   └── index.html          # Default hosted page bundled into SPIFFS
 └── docs/
     ├── index.html          # AirCard Studio (Website Builder + WebSerial Flasher)
-    └── aircard-icon.svg    # AirCard vector brand icon & favicon
+    └── aircard-icon.png    # AirCard brand icon & favicon
 ```
 
 ---
