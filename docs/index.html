@@ -10,7 +10,6 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
-  <!-- Real QR code generator for baking crisp, scannable offline SVG QRs into flashed pages -->
   <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
   <style>
     :root {
@@ -22,9 +21,10 @@
       --ink-tertiary: #8e8e96;
       --border: #e4e4e8;
       --border-strong: #cfcfd6;
-      --accent: #111113;
-      --accent-soft: #ededf0;
       --ok: #15803d;
+      --warn: #b45309;
+      --warn-bg: #fffbeb;
+      --warn-border: #fde68a;
       --danger: #dc2626;
       --radius-sm: 6px;
       --radius-md: 10px;
@@ -49,19 +49,21 @@
     button { font-family: inherit; cursor: pointer; background: none; border: none; color: inherit; }
     :focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
 
-    /* Top Header */
+    /* Header */
     .topbar {
-      height: 60px;
-      padding: 0 24px;
-      background: rgba(255, 255, 255, 0.9);
+      min-height: 60px;
+      padding: 10px 24px;
+      background: rgba(255, 255, 255, 0.92);
       backdrop-filter: blur(12px);
       border-bottom: 1px solid var(--border);
       display: flex;
       align-items: center;
       justify-content: space-between;
+      flex-wrap: wrap;
       position: sticky;
       top: 0;
       z-index: 40;
+      gap: 10px 12px;
     }
 
     .brand {
@@ -80,6 +82,7 @@
       overflow: hidden;
       display: grid;
       place-items: center;
+      flex-shrink: 0;
     }
 
     .brand-sub {
@@ -94,6 +97,7 @@
       display: flex;
       align-items: center;
       gap: 8px;
+      flex-wrap: wrap;
     }
 
     .btn {
@@ -106,6 +110,7 @@
       font-size: 13px;
       font-weight: 500;
       transition: background 0.16s ease, border-color 0.16s ease, color 0.16s ease, transform 0.12s ease;
+      white-space: nowrap;
     }
 
     .btn:active:not(:disabled) { transform: scale(0.98); }
@@ -130,7 +135,7 @@
     /* Main 2-Column Studio */
     .workspace {
       display: grid;
-      grid-template-columns: 450px 1fr;
+      grid-template-columns: 456px 1fr;
       min-height: calc(100vh - 60px);
     }
 
@@ -176,22 +181,40 @@
     }
     .tab-panel.active { display: flex; }
 
+    .section-head-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 8px;
+    }
+
     .section-label {
       font-size: 11px;
       font-weight: 600;
       letter-spacing: 0.06em;
       text-transform: uppercase;
       color: var(--ink-tertiary);
-      margin-bottom: 8px;
     }
 
     .field { display: flex; flex-direction: column; gap: 6px; }
     .field-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 
+    .field-label-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
     .field label {
       font-size: 12px;
       font-weight: 500;
       color: var(--ink-secondary);
+    }
+
+    .field-meta {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--ink-tertiary);
     }
 
     .input, .textarea, .select {
@@ -211,8 +234,21 @@
       border-color: var(--ink);
     }
 
+    .input.invalid { border-color: var(--danger); }
+
+    .validation-msg {
+      display: none;
+      padding: 8px 10px;
+      border-radius: var(--radius-sm);
+      background: var(--warn-bg);
+      border: 1px solid var(--warn-border);
+      color: var(--warn);
+      font-size: 12px;
+    }
+    .validation-msg.visible { display: block; }
+
     .textarea { resize: vertical; min-height: 74px; }
-    .code-editor { font-family: var(--font-mono); font-size: 12px; min-height: 380px; }
+    .code-editor { font-family: var(--font-mono); font-size: 12px; min-height: 360px; }
 
     /* Template Selector Grid */
     .tpl-grid {
@@ -240,8 +276,44 @@
     .tpl-name { font-size: 13px; font-weight: 600; margin-bottom: 2px; }
     .tpl-sub { font-size: 11px; color: var(--ink-secondary); line-height: 1.35; }
 
+    /* Avatar Photo Uploader */
+    .photo-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      background: var(--bg);
+    }
+
+    .photo-thumb {
+      width: 44px;
+      height: 44px;
+      border-radius: 10px;
+      background: var(--ink);
+      color: #fff;
+      display: grid;
+      place-items: center;
+      font-weight: 700;
+      font-size: 14px;
+      overflow: hidden;
+      flex-shrink: 0;
+    }
+
+    .photo-thumb img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .photo-info { flex: 1; min-width: 0; }
+    .photo-info strong { display: block; font-size: 12px; font-weight: 600; }
+    .photo-info span { font-size: 11px; color: var(--ink-secondary); }
+
     /* Swatches */
-    .swatches { display: flex; gap: 8px; flex-wrap: wrap; }
+    .swatches { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
     .swatch {
       width: 26px;
       height: 26px;
@@ -281,6 +353,16 @@
       border-radius: var(--radius-sm);
       background: var(--bg);
       font-size: 13px;
+      cursor: pointer;
+    }
+
+    /* Project Backup Row */
+    .backup-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      padding-top: 8px;
+      border-top: 1px solid var(--border);
     }
 
     /* Right Panel: Preview + Clean Flash Bar */
@@ -321,16 +403,33 @@
     .seg-btn.active {
       background: var(--surface);
       color: var(--ink);
-      box-shadow: 0 1px 2px rgba(0,0,0,0.06);
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06);
+    }
+
+    .capacity-wrap {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .capacity-bar {
+      width: 84px;
+      height: 6px;
+      border-radius: 99px;
+      background: var(--surface-subtle);
+      overflow: hidden;
+    }
+    .capacity-bar-fill {
+      height: 100%;
+      width: 2%;
+      background: var(--ink);
+      transition: width 0.2s ease, background 0.2s ease;
     }
 
     .capacity-pill {
       font-family: var(--font-mono);
       font-size: 11px;
       color: var(--ink-secondary);
-      padding: 4px 10px;
-      background: var(--surface-subtle);
-      border-radius: 99px;
     }
 
     .preview-canvas {
@@ -394,6 +493,36 @@
     .flash-meta h3 { font-size: 14px; font-weight: 600; }
     .flash-meta p { font-size: 12px; color: var(--ink-secondary); }
 
+    .advanced-drawer {
+      display: none;
+      padding: 12px 14px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      background: var(--bg);
+      gap: 10px;
+      flex-direction: column;
+    }
+    .advanced-drawer.open { display: flex; }
+
+    .bin-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+
+    .bin-picker {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      padding: 8px 10px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      font-size: 11px;
+    }
+    .bin-picker strong { font-family: var(--font-mono); font-size: 11px; }
+    .bin-picker input { font-size: 11px; width: 100%; }
+
     .progress-wrap {
       display: none;
       flex-direction: column;
@@ -422,10 +551,40 @@
       justify-content: space-between;
     }
 
+    /* Toast */
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      z-index: 100;
+      background: var(--ink);
+      color: #ffffff;
+      padding: 10px 16px;
+      border-radius: var(--radius-md);
+      font-size: 12px;
+      font-weight: 500;
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.18);
+      opacity: 0;
+      transform: translateY(10px);
+      pointer-events: none;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+    }
+    .toast.show { opacity: 1; transform: translateY(0); }
+
     @media (max-width: 980px) {
       .workspace { grid-template-columns: 1fr; }
+      .editor, .stage-col { min-width: 0; max-width: 100%; }
       .editor { max-height: none; border-right: none; border-bottom: 1px solid var(--border); }
       .brand-sub { display: none; }
+      .bin-grid { grid-template-columns: 1fr; }
+    }
+
+    @media (max-width: 600px) {
+      .topbar { padding: 10px 14px; }
+      .field-row, .tpl-grid, .backup-row { grid-template-columns: 1fr; }
+      .link-row { grid-template-columns: 1fr 1fr 32px; }
+      .preview-canvas { padding: 16px; }
+      .flash-bar { padding: 14px; }
     }
   </style>
 </head>
@@ -449,16 +608,19 @@
     <!-- Left Editor -->
     <aside class="editor" aria-label="Website designer">
       <div class="tabs" role="tablist">
-        <button class="tab-btn active" role="tab" data-tab="templates">Templates</button>
-        <button class="tab-btn" role="tab" data-tab="content">Content</button>
-        <button class="tab-btn" role="tab" data-tab="qr">QR &amp; WiFi</button>
-        <button class="tab-btn" role="tab" data-tab="code">HTML</button>
+        <button class="tab-btn active" role="tab" aria-selected="true" data-tab="templates">Templates</button>
+        <button class="tab-btn" role="tab" aria-selected="false" data-tab="content">Content</button>
+        <button class="tab-btn" role="tab" aria-selected="false" data-tab="qr">QR &amp; WiFi</button>
+        <button class="tab-btn" role="tab" aria-selected="false" data-tab="code">HTML</button>
       </div>
 
       <!-- TAB 1: TEMPLATES & STYLE -->
       <div class="tab-panel active" id="panel-templates">
         <div>
-          <div class="section-label">Choose a Template</div>
+          <div class="section-head-row">
+            <span class="section-label">Choose a Template</span>
+            <button class="btn btn-secondary btn-sm" id="loadSampleBtn" title="Populate sample copy for this template">Load Sample</button>
+          </div>
           <div class="tpl-grid" id="tplGrid">
             <button class="tpl-card active" data-tpl="vcard">
               <div class="tpl-name">Business Card</div>
@@ -507,10 +669,31 @@
             <button class="swatch" data-color="#db2777" style="background:#db2777" aria-label="Rose"></button>
           </div>
         </div>
+
+        <div class="backup-row">
+          <button class="btn btn-secondary btn-sm" id="exportProjectBtn">Save Project (.json)</button>
+          <label class="btn btn-secondary btn-sm" style="cursor:pointer;">
+            Import Project
+            <input type="file" id="importProjectInput" accept="application/json" style="display:none;">
+          </label>
+        </div>
       </div>
 
       <!-- TAB 2: CONTENT -->
       <div class="tab-panel" id="panel-content">
+        <div class="photo-row">
+          <div class="photo-thumb" id="photoThumb">JA</div>
+          <div class="photo-info">
+            <strong>Avatar / Logo Image</strong>
+            <span>Auto-compressed to 128px (~4 KB) for offline flash</span>
+          </div>
+          <label class="btn btn-secondary btn-sm" style="cursor:pointer;">
+            Upload
+            <input type="file" id="avatarUpload" accept="image/*" style="display:none;">
+          </label>
+          <button class="btn btn-secondary btn-sm" id="removeAvatarBtn" style="display:none;">Remove</button>
+        </div>
+
         <div class="field-row">
           <div class="field">
             <label for="nameInput">Full Name / Brand</label>
@@ -549,7 +732,7 @@
         </div>
 
         <div class="field">
-          <div style="display:flex;justify-content:space-between;align-items:center;">
+          <div class="field-label-row">
             <label>Action Links</label>
             <button class="btn btn-secondary btn-sm" id="addLinkBtn">+ Add</button>
           </div>
@@ -559,7 +742,7 @@
 
       <!-- TAB 3: QR & WIFI -->
       <div class="tab-panel" id="panel-qr">
-        <div class="section-label">Scannable QR Code (Works 100% Offline)</div>
+        <div class="section-label">Scannable QR Code (100% Offline)</div>
 
         <label class="toggle-box">
           <span>Show QR Code on Website</span>
@@ -590,18 +773,22 @@
         <div class="section-label">ESP32 WiFi Broadcast Settings</div>
 
         <div class="field">
-          <label for="wifiSsid">WiFi Network Name (SSID)</label>
-          <input class="input" id="wifiSsid" maxlength="32" value="Know Me By Jagannath">
+          <div class="field-label-row">
+            <label for="wifiSsid">WiFi Network Name (SSID)</label>
+            <span class="field-meta" id="ssidByteCount">0 / 32 B</span>
+          </div>
+          <input class="input" id="wifiSsid" maxlength="32" value="AirCard — Jagannath">
         </div>
 
         <div class="field">
           <label for="wifiPass">WiFi Password (empty = Open Captive Portal)</label>
-          <input class="input" id="wifiPass" maxlength="64" placeholder="Leave empty for instant open access">
+          <input class="input" id="wifiPass" maxlength="63" placeholder="Leave empty for instant open access (or 8+ chars)">
+          <div class="validation-msg" id="passWarn">WPA2 passwords must be empty (open network) or at least 8 characters.</div>
         </div>
 
         <div class="field">
           <label for="mdnsHost">Local Domain (.local)</label>
-          <input class="input" id="mdnsHost" maxlength="32" value="portfolio">
+          <input class="input" id="mdnsHost" maxlength="32" value="aircard">
         </div>
       </div>
 
@@ -625,7 +812,10 @@
           <button class="seg-btn active" data-viewport="mobile">Mobile</button>
           <button class="seg-btn" data-viewport="desktop">Desktop</button>
         </div>
-        <div class="capacity-pill" id="capacityPill">0.0 KB / 448 KB</div>
+        <div class="capacity-wrap">
+          <div class="capacity-bar" aria-hidden="true"><div class="capacity-bar-fill" id="capacityBarFill"></div></div>
+          <div class="capacity-pill" id="capacityPill">0.0 KB / 448 KB</div>
+        </div>
       </div>
 
       <div class="preview-canvas">
@@ -640,9 +830,32 @@
             <h3>Flash Directly to ESP32 over USB</h3>
             <p id="flashHint">Plug in your ESP32 (Chrome or Edge) and click Flash to write your site &amp; WiFi config to 0x190000.</p>
           </div>
-          <div style="display:flex;gap:8px;align-items:center;">
+          <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+            <button class="btn btn-secondary btn-sm" id="advancedFlashToggle">Full Flash Options</button>
             <button class="btn btn-secondary btn-sm" id="resetBtn">Reset</button>
             <button class="btn btn-primary" id="flashBtn">Flash to ESP32</button>
+          </div>
+        </div>
+
+        <!-- Optional Full Firmware Flash Binaries -->
+        <div class="advanced-drawer" id="advancedDrawer">
+          <div style="display:flex;justify-content:space-between;align-items:center;">
+            <span class="section-label">Optional: First-Time Full Firmware Flash (Brand-New ESP32)</span>
+            <span style="font-size:11px;color:var(--ink-secondary);">Leave empty for 1-second Quick Site Update</span>
+          </div>
+          <div class="bin-grid">
+            <label class="bin-picker">
+              <strong>0x0 · bootloader.bin</strong>
+              <input type="file" id="binBootloader" accept=".bin">
+            </label>
+            <label class="bin-picker">
+              <strong>0x8000 · partition-table.bin</strong>
+              <input type="file" id="binPartitions" accept=".bin">
+            </label>
+            <label class="bin-picker">
+              <strong>0x10000 · firmware.bin</strong>
+              <input type="file" id="binApp" accept=".bin">
+            </label>
           </div>
         </div>
 
@@ -657,31 +870,108 @@
     </section>
   </main>
 
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
   <script type="module">
     const STORAGE_OFFSET = 0x190000;
     const STORAGE_MAX_BYTES = 0x70000;
-    const LS_KEY = 'aircard_studio_v1';
+    const LS_KEY = 'aircard_studio_v2';
+
+    const SAMPLES = {
+      vcard: {
+        name: 'Jagannath',
+        company: 'AirCard Studio',
+        role: 'Embedded Systems & Product Engineer',
+        bio: 'Building minimal hardware & software tools. Tap below to save my contact or explore my work.',
+        email: 'hello@example.com',
+        phone: '+1 555 019 2834',
+        highlights: 'ESP-IDF, Embedded C, WebSerial, IoT Design',
+        qrMode: 'url',
+        qrCaption: 'Scan to open profile',
+        links: [
+          { label: 'GitHub', url: 'https://github.com/LEDGNDARYbrahmin/AirCard' },
+          { label: 'LinkedIn', url: 'https://linkedin.com' },
+          { label: 'Website', url: 'https://ledgndarybrahmin.github.io/ESP-Viper/' }
+        ]
+      },
+      portfolio: {
+        name: 'Jagannath',
+        company: 'Hardware & Firmware',
+        role: 'Independent Embedded Designer',
+        bio: 'Designing pocket-sized connected devices, ESP32 firmware, and minimal developer tools.',
+        highlights: 'ESP32-C6, ESP32-S3, Wi-Fi 6, BLE 5, PCB Design',
+        qrMode: 'url',
+        qrCaption: 'View full portfolio',
+        links: [
+          { label: 'AirCard — Pocket Wireless Sites', url: 'https://github.com/LEDGNDARYbrahmin/AirCard' },
+          { label: 'ESP-Viper — Wireless Research', url: 'https://ledgndarybrahmin.github.io/ESP-Viper/' },
+          { label: 'Contact via Email', url: 'mailto:hello@example.com' }
+        ]
+      },
+      linkhub: {
+        name: '@aircard',
+        company: 'CREATOR HUB',
+        role: 'All my links in one pocket hotspot',
+        bio: 'Thanks for connecting! Browse my latest builds, videos, and open-source code below.',
+        qrMode: 'url',
+        qrCaption: 'Share this hub',
+        links: [
+          { label: 'Latest GitHub Releases', url: 'https://github.com/LEDGNDARYbrahmin/AirCard' },
+          { label: 'YouTube Builds', url: 'https://youtube.com' },
+          { label: 'Instagram', url: 'https://instagram.com' },
+          { label: 'Book a Chat', url: 'mailto:hello@example.com' }
+        ]
+      },
+      event: {
+        name: 'Hardware Makers Meetup',
+        company: 'DEC 20 · HALL B · BOOTH 14',
+        role: 'Live ESP32 & Embedded Systems Showcase',
+        bio: 'Welcome to the venue! Check today’s lightning talk schedule and download demo slides below.',
+        highlights: '10:00 Keynote, 11:30 ESP-IDF Lab, 14:00 Live Demos',
+        qrMode: 'wifi',
+        qrCaption: 'Scan to share venue WiFi',
+        links: [
+          { label: 'Download Workshop Slides', url: 'https://github.com/LEDGNDARYbrahmin/AirCard' },
+          { label: 'Join Community Chat', url: 'https://github.com/LEDGNDARYbrahmin' }
+        ]
+      },
+      cafe: {
+        name: 'Monolith Coffee Roasters',
+        company: 'GUEST WIFI',
+        role: 'Specialty Espresso & Pour-Over Bar',
+        bio: 'Welcome in! Browse our seasonal menu, order ahead, or leave a quick review.',
+        highlights: 'Single Origin, Cold Brew, Fresh Pastries',
+        qrMode: 'wifi',
+        qrCaption: 'Scan to connect to Guest WiFi',
+        links: [
+          { label: 'Today’s Menu', url: 'https://example.com/menu' },
+          { label: 'Follow on Instagram', url: 'https://instagram.com' },
+          { label: 'Leave a Google Review', url: 'https://google.com' }
+        ]
+      },
+      product: {
+        name: 'AirCard Mini',
+        company: 'NOW SHIPPING · OPEN SOURCE',
+        role: 'Your website on a thumb-sized ESP32.',
+        bio: 'Design your page in the browser, plug in via USB, and broadcast an instant captive-portal card anywhere — zero cloud servers required.',
+        highlights: 'Zero Subscriptions, Offline QR, 1-Click USB Flash',
+        qrMode: 'url',
+        qrCaption: 'Explore on GitHub',
+        links: [
+          { label: 'Get Source Code on GitHub', url: 'https://github.com/LEDGNDARYbrahmin/AirCard' },
+          { label: 'Read Hardware Guide', url: 'https://github.com/LEDGNDARYbrahmin/AirCard#readme' }
+        ]
+      }
+    };
 
     const DEFAULT_STATE = {
       template: 'vcard',
       theme: 'light',
       accent: '#111113',
-      name: 'Jagannath',
-      company: 'AirCard Studio',
-      role: 'Embedded Systems & Product Engineer',
-      bio: 'Building minimal hardware & software tools. Tap below to save my contact or explore my work.',
-      email: 'hello@example.com',
-      phone: '+1 555 019 2834',
-      highlights: 'ESP-IDF, Embedded C, WebSerial, IoT Design',
-      links: [
-        { label: 'GitHub', url: 'https://github.com/LEDGNDARYbrahmin/AirCard' },
-        { label: 'Website', url: 'https://ledgndarybrahmin.github.io/ESP-Viper/' },
-        { label: 'LinkedIn', url: 'https://linkedin.com' }
-      ],
+      avatarDataUrl: '',
+      ...SAMPLES.vcard,
       qrEnabled: true,
-      qrMode: 'url',
       qrUrl: 'https://github.com/LEDGNDARYbrahmin/AirCard',
-      qrCaption: 'Scan to open link',
       wifiSsid: 'AirCard — Jagannath',
       wifiPass: '',
       mdnsHost: 'aircard',
@@ -689,6 +979,17 @@
     };
 
     let state = loadState();
+    let toastTimer = null;
+
+    const $ = (id) => document.getElementById(id);
+
+    function showToast(msg) {
+      const t = $('toast');
+      t.textContent = msg;
+      t.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => t.classList.remove('show'), 2400);
+    }
 
     function loadState() {
       try {
@@ -702,8 +1003,6 @@
       try { localStorage.setItem(LS_KEY, JSON.stringify(state)); } catch (_) {}
     }
 
-    const $ = (id) => document.getElementById(id);
-
     function esc(s) {
       return String(s || '')
         .replace(/&/g, '&amp;')
@@ -713,16 +1012,17 @@
     }
 
     function initials(name) {
-      return (name || 'MW')
+      return (name || 'AC')
         .trim()
+        .replace(/^@/, '')
         .split(/\s+/)
         .slice(0, 2)
         .map((w) => w[0]?.toUpperCase() || '')
-        .join('') || 'MW';
+        .join('') || 'AC';
     }
 
     /* =========================================================================
-       REAL SCANNABLE SVG QR GENERATOR (Baked into HTML — 100% offline capable)
+       QR CODE GENERATOR (Baked SVG — 100% offline capable)
        ========================================================================= */
     function getQrPayload() {
       if (state.qrMode === 'wifi') {
@@ -755,15 +1055,14 @@
               }
             }
           }
-          return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${size} ${size}" shape-rendering="crispEdges" style="width:132px;height:132px;display:block;border-radius:6px;background:#ffffff;">${rects}</svg>`;
+          return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${size} ${size}" shape-rendering="crispEdges" style="width:126px;height:126px;display:block;border-radius:6px;background:#ffffff;flex-shrink:0;">${rects}</svg>`;
         }
       } catch (_) {}
-      // Offline fallback to ESP32 built-in /api/qr endpoint
-      return `<img src="/api/qr?url=${encodeURIComponent(text)}" alt="QR Code" style="width:132px;height:132px;display:block;border-radius:6px;background:#fff;">`;
+      return `<img src="/api/qr?url=${encodeURIComponent(text)}" alt="QR Code" style="width:126px;height:126px;display:block;border-radius:6px;background:#fff;flex-shrink:0;">`;
     }
 
     /* =========================================================================
-       PRODUCTION TEMPLATE RENDERER (Zero hardware telemetry!)
+       PRODUCTION TEMPLATE RENDERER (Zero hardware telemetry)
        ========================================================================= */
     function generateHtml() {
       const themes = {
@@ -776,6 +1075,10 @@
       const accentText = (state.theme === 'dark' && accent === '#111113') ? '#fafafa' : accent;
       const btnBg = (state.theme === 'dark' && accent === '#111113') ? '#fafafa' : accent;
       const btnFg = (state.theme === 'dark' && accent === '#111113') ? '#09090b' : '#ffffff';
+
+      const avatarInner = state.avatarDataUrl
+        ? `<img src="${state.avatarDataUrl}" alt="${esc(state.name)}" style="width:100%;height:100%;object-fit:cover;display:block;">`
+        : esc(initials(state.name));
 
       const chips = (state.highlights || '')
         .split(',')
@@ -798,7 +1101,6 @@
           </div>
         </div>` : '';
 
-      // vCard Save Contact button (offline Blob download — works on iOS/Android over ESP32 AP!)
       const vcardScript = state.template === 'vcard' ? `
         <script>
           function saveVCard(){
@@ -824,7 +1126,7 @@
         bodyInner = `
           <div class="card">
             <div class="vcard-head">
-              <div class="avatar">${esc(initials(state.name))}</div>
+              <div class="avatar">${avatarInner}</div>
               <div>
                 <div class="eyebrow">${esc(state.company)}</div>
                 <h1>${esc(state.name)}</h1>
@@ -842,28 +1144,18 @@
       } else if (state.template === 'linkhub') {
         bodyInner = `
           <div class="card center">
-            <div class="avatar lg">${esc(initials(state.name))}</div>
+            <div class="avatar lg">${avatarInner}</div>
             <h1>${esc(state.name)}</h1>
             <div class="role">${esc(state.role)}</div>
             <p class="bio">${esc(state.bio)}</p>
-            ${linkButtons ? `<div class="links">${linkButtons}</div>` : ''}
-            ${qrSection}
-          </div>`;
-      } else if (state.template === 'event') {
-        bodyInner = `
-          <div class="card">
-            <div class="eyebrow">${esc(state.company || 'LIVE EVENT')}</div>
-            <h1>${esc(state.name)}</h1>
-            <div class="role">${esc(state.role)}</div>
-            <p class="bio">${esc(state.bio)}</p>
-            ${chips ? `<div class="chips">${chips}</div>` : ''}
             ${linkButtons ? `<div class="links">${linkButtons}</div>` : ''}
             ${qrSection}
           </div>`;
       } else if (state.template === 'cafe') {
         bodyInner = `
           <div class="card center">
-            <div class="eyebrow">WELCOME TO</div>
+            ${state.avatarDataUrl ? `<div class="avatar lg">${avatarInner}</div>` : ''}
+            <div class="eyebrow">${esc(state.company || 'WELCOME')}</div>
             <h1>${esc(state.name)}</h1>
             <div class="role">${esc(state.role)}</div>
             <p class="bio">${esc(state.bio)}</p>
@@ -871,21 +1163,10 @@
             ${linkButtons ? `<div class="links">${linkButtons}</div>` : ''}
             ${qrSection}
           </div>`;
-      } else if (state.template === 'product') {
-        bodyInner = `
-          <div class="card">
-            <div class="eyebrow">${esc(state.company)}</div>
-            <h1 style="font-size:32px;letter-spacing:-0.03em;">${esc(state.name)}</h1>
-            <div class="role">${esc(state.role)}</div>
-            <p class="bio">${esc(state.bio)}</p>
-            ${chips ? `<div class="chips">${chips}</div>` : ''}
-            ${linkButtons ? `<div class="links">${linkButtons}</div>` : ''}
-            ${qrSection}
-          </div>`;
       } else {
-        // Minimal Portfolio
         bodyInner = `
           <div class="card">
+            ${state.avatarDataUrl ? `<div class="avatar" style="margin-bottom:14px;">${avatarInner}</div>` : ''}
             <div class="eyebrow">${esc(state.company)}</div>
             <h1>${esc(state.name)}</h1>
             <div class="role">${esc(state.role)}</div>
@@ -908,8 +1189,8 @@ body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Inter,Roboto,sans-s
 .card{width:100%;max-width:420px;background:${t.card};border:1px solid ${t.border};border-radius:16px;padding:28px 24px;box-shadow:0 8px 30px rgba(0,0,0,0.04)}
 .card.center{text-align:center}
 .vcard-head{display:flex;align-items:center;gap:14px;margin-bottom:16px}
-.avatar{width:52px;height:52px;border-radius:12px;background:${btnBg};color:${btnFg};display:grid;place-items:center;font-weight:700;font-size:18px;flex-shrink:0}
-.avatar.lg{width:64px;height:64px;border-radius:50%;margin:0 auto 14px;font-size:20px}
+.avatar{width:54px;height:54px;border-radius:12px;background:${btnBg};color:${btnFg};display:grid;place-items:center;font-weight:700;font-size:18px;flex-shrink:0;overflow:hidden}
+.avatar.lg{width:68px;height:68px;border-radius:50%;margin:0 auto 14px;font-size:20px}
 .eyebrow{font-size:11px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:${t.muted};margin-bottom:4px}
 h1{font-size:26px;font-weight:700;letter-spacing:-.025em;line-height:1.15;margin-bottom:4px}
 .role{font-size:13px;font-weight:500;color:${accentText};margin-bottom:14px}
@@ -926,7 +1207,7 @@ h1{font-size:26px;font-weight:700;letter-spacing:-.025em;line-height:1.15;margin
 .arr{color:${t.muted};font-size:14px}
 .qr-box{display:flex;align-items:center;gap:14px;padding:12px;border:1px solid ${t.border};border-radius:12px;background:${t.subtle};text-align:left}
 .qr-title{font-size:13px;font-weight:600;margin-bottom:2px}
-.qr-sub{font-size:11px;color:${t.muted};word-break:break-all}
+.qr-sub{font-size:11px;color:${t.muted};overflow-wrap:anywhere;word-break:normal}
 </style>
 </head>
 <body>
@@ -937,13 +1218,13 @@ ${vcardScript}
     }
 
     /* =========================================================================
-       MWEB BINARY PACKER (Matches main/main.c at 0x190000)
+       MWEB BINARY PACKER (0x190000)
        ========================================================================= */
     function getConfigObj() {
       return {
         ssid: (state.wifiSsid || 'AirCard').trim(),
         password: (state.wifiPass || '').trim(),
-        hostname: (state.mdnsHost || 'aircard').trim().replace(/[^a-zA-Z0-9-]/g, '').toLowerCase()
+        hostname: (state.mdnsHost || 'aircard').trim().replace(/[^a-zA-Z0-9-]/g, '').toLowerCase() || 'aircard'
       };
     }
 
@@ -969,7 +1250,44 @@ ${vcardScript}
     }
 
     /* =========================================================================
-       UI SYNC & RENDERING
+       AVATAR IMAGE COMPRESSOR (128x128 square JPEG/WebP in browser)
+       ========================================================================= */
+    $('avatarUpload').addEventListener('change', (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        const img = new Image();
+        img.onload = () => {
+          const c = document.createElement('canvas');
+          const size = 128;
+          c.width = size;
+          c.height = size;
+          const ctx = c.getContext('2d');
+          const minDim = Math.min(img.width, img.height);
+          const sx = (img.width - minDim) / 2;
+          const sy = (img.height - minDim) / 2;
+          ctx.drawImage(img, sx, sy, minDim, minDim, 0, 0, size, size);
+          state.avatarDataUrl = c.toDataURL('image/jpeg', 0.8);
+          syncInputsFromState();
+          update();
+          showToast('Avatar compressed & embedded');
+        };
+        img.src = reader.result;
+      };
+      reader.readAsDataURL(file);
+      e.target.value = '';
+    });
+
+    $('removeAvatarBtn').addEventListener('click', () => {
+      state.avatarDataUrl = '';
+      syncInputsFromState();
+      update();
+      showToast('Avatar removed');
+    });
+
+    /* =========================================================================
+       UI SYNC, VALIDATION & RENDERING
        ========================================================================= */
     function syncInputsFromState() {
       $('surfaceTheme').value = state.theme;
@@ -989,6 +1307,14 @@ ${vcardScript}
       $('mdnsHost').value = state.mdnsHost;
       $('rawToggle').checked = state.rawMode;
 
+      if (state.avatarDataUrl) {
+        $('photoThumb').innerHTML = `<img src="${state.avatarDataUrl}" alt="Avatar">`;
+        $('removeAvatarBtn').style.display = 'inline-flex';
+      } else {
+        $('photoThumb').textContent = initials(state.name);
+        $('removeAvatarBtn').style.display = 'none';
+      }
+
       document.querySelectorAll('.tpl-card').forEach((c) =>
         c.classList.toggle('active', c.dataset.tpl === state.template)
       );
@@ -999,7 +1325,7 @@ ${vcardScript}
     }
 
     function renderLinksEditor() {
-      $('linksList').innerHTML = state.links
+      $('linksList').innerHTML = (state.links || [])
         .map((l, i) => `
           <div class="link-row">
             <input class="input" data-l-label="${i}" value="${esc(l.label)}" placeholder="Title">
@@ -1022,27 +1348,48 @@ ${vcardScript}
 
     function update() {
       saveState();
+
+      // WiFi Validation
+      const ssidBytes = new TextEncoder().encode((state.wifiSsid || '').trim()).length;
+      $('ssidByteCount').textContent = `${ssidBytes} / 32 B`;
+      const passLen = (state.wifiPass || '').trim().length;
+      const passInvalid = passLen > 0 && passLen < 8;
+      $('wifiPass').classList.toggle('invalid', passInvalid);
+      $('passWarn').classList.toggle('visible', passInvalid);
+
+      if (!state.avatarDataUrl) $('photoThumb').textContent = initials(state.name);
       if (!state.rawMode) $('rawHtml').value = generateHtml();
+
       const { totalLen, htmlStr } = buildMwebBundle();
       $('previewIframe').srcdoc = htmlStr;
 
       const kb = (totalLen / 1024).toFixed(1);
+      const pct = Math.min(100, Math.max(2, (totalLen / STORAGE_MAX_BYTES) * 100));
       const over = totalLen > STORAGE_MAX_BYTES;
       $('capacityPill').textContent = `${kb} KB / 448 KB`;
       $('capacityPill').style.color = over ? 'var(--danger)' : 'var(--ink-secondary)';
+      $('capacityBarFill').style.width = `${pct}%`;
+      $('capacityBarFill').style.background = over ? 'var(--danger)' : 'var(--ink)';
 
-      const disabled = over || !('serial' in navigator);
+      const disabled = over || passInvalid || !('serial' in navigator);
       $('flashBtn').disabled = disabled;
       $('topFlashBtn').disabled = disabled;
     }
 
     /* =========================================================================
-       CLEAN PRODUCTION USB FLASHER (esptool-js)
+       PRODUCTION USB FLASHER (Quick 0x190000 or Optional Full Flash)
        ========================================================================= */
     function u8ToBinStr(u8) {
       let s = '';
       for (let i = 0; i < u8.length; i++) s += String.fromCharCode(u8[i]);
       return s;
+    }
+
+    async function readFileAsBinStr(inputEl) {
+      const f = inputEl.files?.[0];
+      if (!f) return null;
+      const ab = await f.arrayBuffer();
+      return u8ToBinStr(new Uint8Array(ab));
     }
 
     function setProgress(text, pct) {
@@ -1063,6 +1410,15 @@ ${vcardScript}
 
       let transport = null;
       try {
+        const fileArray = [];
+        const bootData = await readFileAsBinStr($('binBootloader'));
+        const partData = await readFileAsBinStr($('binPartitions'));
+        const appData = await readFileAsBinStr($('binApp'));
+        if (bootData) fileArray.push({ data: bootData, address: 0x0 });
+        if (partData) fileArray.push({ data: partData, address: 0x8000 });
+        if (appData) fileArray.push({ data: appData, address: 0x10000 });
+        fileArray.push({ data: u8ToBinStr(buf), address: STORAGE_OFFSET });
+
         const esptool = await import('https://unpkg.com/esptool-js@0.4.5/bundle.js');
         const port = await navigator.serial.requestPort({
           filters: [
@@ -1083,37 +1439,43 @@ ${vcardScript}
         setProgress('Connecting to ESP32...', 15);
         await loader.main();
 
-        setProgress('Writing website to flash...', 25);
+        const label = fileArray.length > 1 ? 'Flashing firmware + site...' : 'Flashing AirCard site...';
+        setProgress(label, 25);
         await loader.writeFlash({
-          fileArray: [{ data: u8ToBinStr(buf), address: STORAGE_OFFSET }],
+          fileArray,
           flashSize: 'keep',
           eraseAll: false,
           compress: true,
-          reportProgress: (_i, written, total) => {
-            const pct = Math.min(98, 25 + Math.round((written / total) * 73));
-            setProgress('Writing website to flash...', pct);
+          reportProgress: (idx, written, total) => {
+            const slice = 73 / fileArray.length;
+            const pct = Math.min(98, 25 + Math.round((idx * slice) + ((written / total) * slice)));
+            setProgress(label, pct);
           }
         });
 
         await loader.hardReset();
         setProgress(`Done! Join WiFi "${getConfigObj().ssid}"`, 100);
+        showToast('Flashed successfully!');
       } catch (err) {
         setProgress(`Error: ${err.message || err}`, 0);
       } finally {
         try { if (transport) await transport.disconnect(); } catch (_) {}
-        $('flashBtn').disabled = false;
-        $('topFlashBtn').disabled = false;
+        update();
       }
     }
 
     /* =========================================================================
-       EVENT BINDINGS
+       EVENTS & PROJECT IMPORT / EXPORT
        ========================================================================= */
     document.querySelectorAll('.tab-btn').forEach((btn) => {
       btn.addEventListener('click', () => {
-        document.querySelectorAll('.tab-btn').forEach((b) => b.classList.remove('active'));
+        document.querySelectorAll('.tab-btn').forEach((b) => {
+          b.classList.remove('active');
+          b.setAttribute('aria-selected', 'false');
+        });
         document.querySelectorAll('.tab-panel').forEach((p) => p.classList.remove('active'));
         btn.classList.add('active');
+        btn.setAttribute('aria-selected', 'true');
         $(`panel-${btn.dataset.tab}`).classList.add('active');
       });
     });
@@ -1125,6 +1487,16 @@ ${vcardScript}
         syncInputsFromState();
         update();
       });
+    });
+
+    $('loadSampleBtn').addEventListener('click', () => {
+      const sample = SAMPLES[state.template];
+      if (!sample) return;
+      state = { ...state, ...structuredClone(sample), rawMode: false };
+      syncInputsFromState();
+      renderLinksEditor();
+      update();
+      showToast(`Loaded sample for ${state.template}`);
     });
 
     document.querySelectorAll('.swatch').forEach((s) => {
@@ -1143,6 +1515,11 @@ ${vcardScript}
       });
     });
 
+    $('advancedFlashToggle').addEventListener('click', () => {
+      const open = $('advancedDrawer').classList.toggle('open');
+      $('advancedFlashToggle').textContent = open ? 'Hide Full Flash' : 'Full Flash Options';
+    });
+
     const bindings = [
       ['surfaceTheme', 'theme'], ['nameInput', 'name'], ['companyInput', 'company'],
       ['roleInput', 'role'], ['bioInput', 'bio'], ['emailInput', 'email'],
@@ -1151,16 +1528,13 @@ ${vcardScript}
       ['wifiSsid', 'wifiSsid'], ['wifiPass', 'wifiPass'], ['mdnsHost', 'mdnsHost']
     ];
     bindings.forEach(([id, key]) => {
-      $(id).addEventListener('input', () => {
+      const handler = () => {
         state[key] = $(id).value;
         if (key === 'qrMode') $('qrUrlWrap').style.display = state.qrMode === 'wifi' ? 'none' : 'flex';
         update();
-      });
-      $(id).addEventListener('change', () => {
-        state[key] = $(id).value;
-        if (key === 'qrMode') $('qrUrlWrap').style.display = state.qrMode === 'wifi' ? 'none' : 'flex';
-        update();
-      });
+      };
+      $(id).addEventListener('input', handler);
+      $(id).addEventListener('change', handler);
     });
 
     $('qrEnabled').addEventListener('change', () => { state.qrEnabled = $('qrEnabled').checked; update(); });
@@ -1179,6 +1553,35 @@ ${vcardScript}
       syncInputsFromState();
       renderLinksEditor();
       update();
+      showToast('Reset to defaults');
+    });
+
+    $('exportProjectBtn').addEventListener('click', () => {
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' }));
+      a.download = `${(state.name || 'aircard').toLowerCase().replace(/[^a-z0-9]+/g, '-')}.aircard.json`;
+      a.click();
+      showToast('Project backup saved');
+    });
+
+    $('importProjectInput').addEventListener('change', (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const parsed = JSON.parse(reader.result);
+          state = { ...DEFAULT_STATE, ...parsed };
+          syncInputsFromState();
+          renderLinksEditor();
+          update();
+          showToast('Project imported');
+        } catch (_) {
+          showToast('Invalid project file');
+        }
+      };
+      reader.readAsText(file);
+      e.target.value = '';
     });
 
     $('exportHtmlBtn').addEventListener('click', () => {
@@ -1187,6 +1590,7 @@ ${vcardScript}
       a.href = URL.createObjectURL(new Blob([htmlStr], { type: 'text/html' }));
       a.download = 'index.html';
       a.click();
+      showToast('Exported index.html');
     });
 
     $('exportBinBtn').addEventListener('click', () => {
@@ -1195,6 +1599,7 @@ ${vcardScript}
       a.href = URL.createObjectURL(new Blob([buf], { type: 'application/octet-stream' }));
       a.download = 'aircard_storage.bin';
       a.click();
+      showToast('Downloaded aircard_storage.bin (0x190000)');
     });
 
     $('flashBtn').addEventListener('click', flashDevice);

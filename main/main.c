@@ -321,7 +321,7 @@ static esp_err_t serve_file(httpd_req_t *req, const char *path,
  */
 static esp_err_t root_handler(httpd_req_t *req) {
   if (s_mweb_active && s_mweb_part) {
-    httpd_resp_set_type(req, "text/html");
+    httpd_resp_set_type(req, "text/html; charset=utf-8");
     httpd_resp_set_hdr(req, "Cache-Control", "no-cache");
     char buf[512];
     uint32_t offset = s_mweb_html_offset;
@@ -329,16 +329,30 @@ static esp_err_t root_handler(httpd_req_t *req) {
     while (remaining > 0) {
       size_t to_read = remaining < sizeof(buf) ? remaining : sizeof(buf);
       if (esp_partition_read(s_mweb_part, offset, buf, to_read) != ESP_OK) {
-        break;
+        ESP_LOGE(TAG, "MWEB flash read failed at offset 0x%lx",
+                 (unsigned long)offset);
+        httpd_resp_send_chunk(req, NULL, 0);
+        return ESP_FAIL;
       }
-      httpd_resp_send_chunk(req, buf, to_read);
+      if (httpd_resp_send_chunk(req, buf, to_read) != ESP_OK) {
+        return ESP_FAIL;
+      }
       offset += to_read;
       remaining -= to_read;
     }
     httpd_resp_send_chunk(req, NULL, 0);
     return ESP_OK;
   }
-  return serve_file(req, "/data/index.html", "text/html");
+  return serve_file(req, "/data/index.html", "text/html; charset=utf-8");
+}
+
+/**
+ * GET /favicon.ico — Avoid unnecessary captive portal redirects
+ */
+static esp_err_t favicon_handler(httpd_req_t *req) {
+  httpd_resp_set_status(req, "204 No Content");
+  httpd_resp_send(req, NULL, 0);
+  return ESP_OK;
 }
 
 /**
@@ -508,7 +522,7 @@ static esp_err_t captive_android_handler(httpd_req_t *req) {
   httpd_resp_set_status(req, "302 Found");
   httpd_resp_set_hdr(req, "Location", "http://" PORTAL_IP "/");
   httpd_resp_set_hdr(req, "Connection", "close");
-  httpd_resp_sendstr(req, "Redirecting to portfolio...");
+  httpd_resp_sendstr(req, "Redirecting to AirCard...");
   return ESP_OK;
 }
 
@@ -522,7 +536,7 @@ static esp_err_t captive_apple_handler(httpd_req_t *req) {
   httpd_resp_set_status(req, "302 Found");
   httpd_resp_set_hdr(req, "Location", "http://" PORTAL_IP "/");
   httpd_resp_set_hdr(req, "Connection", "close");
-  httpd_resp_sendstr(req, "Redirecting to portfolio...");
+  httpd_resp_sendstr(req, "Redirecting to AirCard...");
   return ESP_OK;
 }
 
@@ -533,7 +547,7 @@ static esp_err_t captive_windows_handler(httpd_req_t *req) {
   httpd_resp_set_status(req, "302 Found");
   httpd_resp_set_hdr(req, "Location", "http://" PORTAL_IP "/");
   httpd_resp_set_hdr(req, "Connection", "close");
-  httpd_resp_sendstr(req, "Redirecting to portfolio...");
+  httpd_resp_sendstr(req, "Redirecting to AirCard...");
   return ESP_OK;
 }
 
@@ -565,7 +579,7 @@ static esp_err_t captive_catchall_handler(httpd_req_t *req) {
   httpd_resp_set_status(req, "302 Found");
   httpd_resp_set_hdr(req, "Location", "http://" PORTAL_IP "/");
   httpd_resp_set_hdr(req, "Connection", "close");
-  httpd_resp_sendstr(req, "Redirecting to portfolio...");
+  httpd_resp_sendstr(req, "Redirecting to AirCard...");
   return ESP_OK;
 }
 
@@ -589,10 +603,15 @@ static httpd_handle_t start_webserver(void) {
     return NULL;
   }
 
-  /* Portfolio root */
+  /* AirCard root */
   httpd_uri_t uri_root = {
       .uri = "/", .method = HTTP_GET, .handler = root_handler};
   httpd_register_uri_handler(server, &uri_root);
+
+  /* Favicon 204 */
+  httpd_uri_t uri_favicon = {
+      .uri = "/favicon.ico", .method = HTTP_GET, .handler = favicon_handler};
+  httpd_register_uri_handler(server, &uri_favicon);
 
   /* Stats API */
   httpd_uri_t uri_stats = {
