@@ -71,4 +71,4 @@ Once flashed, open **AirCard Studio** (`docs/index.html`) anytime in Chrome/Edge
 
 ## License
 
-Open source — design, flash, and share your own AirCard!
+Licensed under the [MIT License](LICENSE). Design, customize, flash, and share your own AirCard!
