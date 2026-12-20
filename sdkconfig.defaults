@@ -1,0 +1,10 @@
+# Custom partition table for SPIFFS web content
+CONFIG_PARTITION_TABLE_CUSTOM=y
+CONFIG_PARTITION_TABLE_CUSTOM_FILENAME="partitions.csv"
+CONFIG_PARTITION_TABLE_FILENAME="partitions.csv"
+
+# Increase HTTP server socket limit
+CONFIG_LWIP_MAX_SOCKETS=16
+
+# Enable mDNS
+CONFIG_MDNS_MAX_INTERFACES=3

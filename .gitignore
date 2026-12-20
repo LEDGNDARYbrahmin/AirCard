@@ -1,0 +1,76 @@
+# ESP-IDF build artifacts
+build/
+**/build/
+*.bin
+*.elf
+*.map
+*.o
+*.a
+*.out
+*.exe
+flasher_args.json
+sdkconfig
+sdkconfig.old
+sdkconfig.ci
+
+# Allow prebuilt firmware binaries inside docs/firmware/ for WebSerial flashing
+!docs/firmware/*.bin
+
+# ESP-IDF components & tools
+/components/.idf/
+**/components/.idf/
+managed_components/
+.espressif/
+
+# CMake generated files
+CMakeCache.txt
+CMakeFiles/
+cmake_install.cmake
+install_manifest.txt
+CTestTestfile.cmake
+
+# Language servers & editor caches
+.cache/
+.clangd/
+.ccls-cache/
+compile_commands.json
+
+# IDE & editor settings (machine-specific paths)
+.vscode/
+.idea/
+*.user
+*.workspace
+*.suo
+*.sln.docstates
+
+# Node.js
+node_modules/
+npm-debug.log*
+
+# Python
+*.pyc
+*.pyo
+*.pyd
+__pycache__/
+*.egg-info/
+dist/
+venv/
+.venv/
+env/
+
+# Logs & temporary files
+*.log
+*~
+*.swp
+*.swo
+*.bak
+*.tmp
+
+# OS metadata
+.DS_Store
+.AppleDouble
+.LSOverride
+.directory
+Thumbs.db
+ehthumbs.db
+Desktop.ini

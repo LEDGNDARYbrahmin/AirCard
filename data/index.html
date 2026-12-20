@@ -1,0 +1,835 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Jagannath's Portfolio - Electronics, IoT & Web Developer. ESP32-powered portfolio.">
+  <title>Jagannath | Portfolio</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box
+    }
+
+    :root {
+      --bg: #0a0a0f;
+      --bg2: #12121f;
+      --card: rgba(255, 255, 255, 0.04);
+      --card-h: rgba(255, 255, 255, 0.08);
+      --brd: rgba(255, 255, 255, 0.08);
+      --cy: #00d4ff;
+      --pu: #8b5cf6;
+      --go: #f59e0b;
+      --pk: #ec4899;
+      --tx: #e2e8f0;
+      --txd: #94a3b8;
+      --txb: #f8fafc;
+      --r: 16px;
+      --f: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    }
+
+    html {
+      scroll-behavior: smooth
+    }
+
+    body {
+      font-family: var(--f);
+      background: var(--bg);
+      color: var(--tx);
+      overflow-x: hidden;
+      min-height: 100vh
+    }
+
+    /* Stars */
+    .stars {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 0;
+      overflow: hidden
+    }
+
+    .star {
+      position: absolute;
+      width: 2px;
+      height: 2px;
+      background: #fff;
+      border-radius: 50%;
+      animation: tw var(--d, 3s) ease-in-out infinite alternate;
+      opacity: 0
+    }
+
+    @keyframes tw {
+      0% {
+        opacity: 0;
+        transform: scale(.5)
+      }
+
+      100% {
+        opacity: var(--o, .8);
+        transform: scale(1)
+      }
+    }
+
+    /* Layout */
+    .ctr {
+      max-width: 900px;
+      margin: 0 auto;
+      padding: 0 20px;
+      position: relative;
+      z-index: 1
+    }
+
+    /* Nav */
+    nav {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      z-index: 100;
+      padding: 16px 0;
+      background: rgba(10, 10, 15, .8);
+      backdrop-filter: blur(20px);
+      border-bottom: 1px solid var(--brd)
+    }
+
+    nav .ctr {
+      display: flex;
+      justify-content: space-between;
+      align-items: center
+    }
+
+    .logo {
+      font-size: 1.2rem;
+      font-weight: 700;
+      background: linear-gradient(135deg, var(--cy), var(--pu));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text
+    }
+
+    .nav-links {
+      display: flex;
+      gap: 24px;
+      list-style: none
+    }
+
+    .nav-links a {
+      color: var(--txd);
+      text-decoration: none;
+      font-size: .9rem;
+      transition: color .3s;
+      position: relative
+    }
+
+    .nav-links a:hover {
+      color: var(--cy)
+    }
+
+    .nav-links a::after {
+      content: '';
+      position: absolute;
+      bottom: -4px;
+      left: 0;
+      width: 0;
+      height: 2px;
+      background: var(--cy);
+      transition: width .3s
+    }
+
+    .nav-links a:hover::after {
+      width: 100%
+    }
+
+    /* Hero */
+    .hero {
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      text-align: center;
+      padding: 100px 20px 60px
+    }
+
+    .hero-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 16px;
+      border-radius: 50px;
+      background: rgba(139, 92, 246, .15);
+      border: 1px solid rgba(139, 92, 246, .3);
+      color: var(--pu);
+      font-size: .8rem;
+      font-weight: 500;
+      margin-bottom: 24px;
+      animation: fiu .8s ease-out
+    }
+
+    .hero-badge .dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--pu);
+      animation: pls 2s ease-in-out infinite
+    }
+
+    @keyframes pls {
+
+      0%,
+      100% {
+        opacity: 1
+      }
+
+      50% {
+        opacity: .3
+      }
+    }
+
+    .hero h1 {
+      font-size: clamp(2rem, 6vw, 3.5rem);
+      font-weight: 800;
+      line-height: 1.1;
+      margin-bottom: 16px;
+      animation: fiu .8s ease-out .2s both
+    }
+
+    .hero h1 .gr {
+      background: linear-gradient(135deg, var(--cy), var(--pu), var(--pk));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text
+    }
+
+    .hero .sub {
+      font-size: clamp(1rem, 2.5vw, 1.2rem);
+      color: var(--txd);
+      max-width: 500px;
+      line-height: 1.6;
+      animation: fiu .8s ease-out .4s both
+    }
+
+    .tw {
+      display: inline-block;
+      border-right: 2px solid var(--cy);
+      animation: blnk .8s step-end infinite;
+      white-space: nowrap;
+      overflow: hidden
+    }
+
+    @keyframes blnk {
+      50% {
+        border-color: transparent
+      }
+    }
+
+    @keyframes fiu {
+      from {
+        opacity: 0;
+        transform: translateY(30px)
+      }
+
+      to {
+        opacity: 1;
+        transform: translateY(0)
+      }
+    }
+
+    /* Sections */
+    section {
+      padding: 80px 0
+    }
+
+    .stitle {
+      font-size: 1.6rem;
+      font-weight: 700;
+      margin-bottom: 8px;
+      display: flex;
+      align-items: center;
+      gap: 12px
+    }
+
+    .stitle svg {
+      width: 28px;
+      height: 28px;
+      fill: none;
+      stroke: var(--cy);
+      stroke-width: 2;
+      stroke-linecap: round;
+      stroke-linejoin: round
+    }
+
+    .ssub {
+      color: var(--txd);
+      margin-bottom: 40px;
+      font-size: .95rem
+    }
+
+    /* Cards */
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 20px
+    }
+
+    .card {
+      position: relative;
+      background: var(--card);
+      border: 1px solid var(--brd);
+      border-radius: var(--r);
+      padding: 24px;
+      transition: all .4s cubic-bezier(.4, 0, .2, 1);
+      overflow: hidden;
+      color: var(--tx);
+      display: block
+    }
+
+    .card::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 3px;
+      background: linear-gradient(90deg, var(--c1, var(--cy)), var(--c2, var(--pu)));
+      opacity: 0;
+      transition: opacity .4s
+    }
+
+    .card:hover {
+      background: var(--card-h);
+      border-color: rgba(255, 255, 255, .15);
+      transform: translateY(-4px);
+      box-shadow: 0 0 30px rgba(0, 212, 255, .2)
+    }
+
+    .card:hover::before {
+      opacity: 1
+    }
+
+    .card-ico {
+      width: 44px;
+      height: 44px;
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 14px;
+      background: linear-gradient(135deg, var(--c1, var(--cy)), var(--c2, var(--pu)));
+      opacity: .9
+    }
+
+    .card-ico svg {
+      width: 22px;
+      height: 22px;
+      fill: none;
+      stroke: #fff;
+      stroke-width: 2;
+      stroke-linecap: round;
+      stroke-linejoin: round
+    }
+
+    .card h3 {
+      font-size: 1.1rem;
+      font-weight: 700;
+      margin-bottom: 6px;
+      color: var(--txb)
+    }
+
+    .card p {
+      font-size: .85rem;
+      color: var(--txd);
+      line-height: 1.6;
+      margin-bottom: 14px
+    }
+
+    .tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 14px
+    }
+
+    .tag {
+      padding: 3px 10px;
+      border-radius: 50px;
+      font-size: .72rem;
+      font-weight: 500;
+      background: rgba(0, 212, 255, .1);
+      color: var(--cy);
+      border: 1px solid rgba(0, 212, 255, .2)
+    }
+
+    .card-bottom {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end
+    }
+
+    .card-url {
+      color: var(--cy);
+      font-size: .82rem;
+      font-weight: 600
+    }
+
+    .card-qr {
+      background: #fff;
+      border-radius: 6px;
+      padding: 4px;
+      flex-shrink: 0;
+      line-height: 0;
+      display: inline-block;
+      width: 64px;
+      height: 64px;
+    }
+
+    .card-qr img {
+      width: 100%;
+      height: 100%;
+      border-radius: 3px;
+      object-fit: contain;
+    }
+
+    /* Card variants */
+    .card.pu {
+      --c1: #8b5cf6;
+      --c2: #a78bfa
+    }
+
+    .card.pu .tag {
+      background: rgba(139, 92, 246, .1);
+      color: #a78bfa;
+      border-color: rgba(139, 92, 246, .2)
+    }
+
+    .card.pu .card-url {
+      color: #a78bfa
+    }
+
+    .card.go {
+      --c1: #f59e0b;
+      --c2: #fbbf24
+    }
+
+    .card.go .tag {
+      background: rgba(245, 158, 11, .1);
+      color: #fbbf24;
+      border-color: rgba(245, 158, 11, .2)
+    }
+
+    .card.go .card-url {
+      color: #fbbf24
+    }
+
+    .card.pk {
+      --c1: #ec4899;
+      --c2: #f472b6
+    }
+
+    .card.pk .tag {
+      background: rgba(236, 72, 153, .1);
+      color: #f472b6;
+      border-color: rgba(236, 72, 153, .2)
+    }
+
+    .card.pk .card-url {
+      color: #f472b6
+    }
+
+    /* Social Section */
+    .social-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 20px
+    }
+
+    .social-card {
+      background: var(--card);
+      border: 1px solid var(--brd);
+      border-radius: var(--r);
+      padding: 24px;
+      text-align: center;
+      transition: all .4s cubic-bezier(.4, 0, .2, 1)
+    }
+
+    .social-card:hover {
+      background: var(--card-h);
+      border-color: rgba(255, 255, 255, .15);
+      transform: translateY(-4px)
+    }
+
+    .social-card svg.sico {
+      width: 28px;
+      height: 28px;
+      margin-bottom: 12px;
+      fill: none;
+      stroke-width: 2;
+      stroke-linecap: round;
+      stroke-linejoin: round
+    }
+
+    .social-card h3 {
+      font-size: 1rem;
+      font-weight: 700;
+      color: var(--txb);
+      margin-bottom: 4px
+    }
+
+    .social-card .handle {
+      font-size: .82rem;
+      color: var(--txd);
+      margin-bottom: 16px
+    }
+
+    .social-qr {
+      background: #fff;
+      border-radius: 8px;
+      padding: 6px;
+      margin: 0 auto;
+      line-height: 0;
+      display: inline-block;
+      width: 150px;
+      height: 150px;
+    }
+
+    .social-qr img {
+      width: 100%;
+      height: 100%;
+      border-radius: 4px;
+      object-fit: contain;
+    }
+
+    .social-card.ig svg.sico {
+      stroke: var(--pk)
+    }
+
+    .social-card.gh svg.sico {
+      stroke: var(--txb)
+    }
+
+    /* Stats */
+    .stats-panel {
+      background: var(--card);
+      border: 1px solid var(--brd);
+      border-radius: var(--r);
+      padding: 28px;
+      overflow: hidden;
+      position: relative
+    }
+
+    .stats-panel::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 2px;
+      background: linear-gradient(90deg, var(--cy), var(--pu), var(--go))
+    }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+      gap: 20px;
+      margin-top: 16px
+    }
+
+    .stat-item {
+      text-align: center;
+      padding: 16px;
+      border-radius: 12px;
+      background: rgba(255, 255, 255, .02)
+    }
+
+    .stat-val {
+      font-size: 1.4rem;
+      font-weight: 700;
+      background: linear-gradient(135deg, var(--cy), var(--pu));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      margin-bottom: 4px
+    }
+
+    .stat-lbl {
+      font-size: .78rem;
+      color: var(--txd);
+      text-transform: uppercase;
+      letter-spacing: 1px
+    }
+
+    /* Footer */
+    footer {
+      padding: 40px 0;
+      text-align: center;
+      border-top: 1px solid var(--brd)
+    }
+
+    footer .copy {
+      font-size: .78rem;
+      color: var(--txd);
+      opacity: .6
+    }
+
+    /* Reveal */
+    .rv {
+      opacity: 0;
+      transform: translateY(40px);
+      transition: all .8s cubic-bezier(.4, 0, .2, 1)
+    }
+
+    .rv.v {
+      opacity: 1;
+      transform: translateY(0)
+    }
+
+    /* Responsive */
+    @media(max-width:600px) {
+      .nav-links {
+        gap: 16px
+      }
+
+      .nav-links a {
+        font-size: .82rem
+      }
+
+      .grid,
+      .social-grid {
+        grid-template-columns: 1fr
+      }
+
+      .stats-grid {
+        grid-template-columns: repeat(2, 1fr)
+      }
+
+      section {
+        padding: 50px 0
+      }
+    }
+  </style>
+</head>
+
+<body>
+
+  <div class="stars" id="stars"></div>
+
+  <nav>
+    <div class="ctr">
+      <div class="logo">JN</div>
+      <ul class="nav-links">
+        <li><a href="#projects">Projects</a></li>
+        <li><a href="#social">Social</a></li>
+        <li><a href="#stats">ESP32</a></li>
+      </ul>
+    </div>
+  </nav>
+
+  <!-- HERO -->
+  <section class="hero">
+    <div class="hero-badge"><span class="dot"></span> Served from an ESP32</div>
+    <h1>Hi, I'm <span class="gr tw" id="typed"></span></h1>
+    <p class="sub">Electronics enthusiast, electrical engineer by degree, debugger by destiny. This portfolio runs on a
+      tiny ESP32 microcontroller.</p>
+  </section>
+
+  <!-- PROJECTS -->
+  <section id="projects">
+    <div class="ctr">
+      <div class="rv">
+        <h2 class="stitle">My Projects</h2>
+        <p class="ssub">Websites & platforms I've built. Scan QR to visit!</p>
+      </div>
+      <div class="grid">
+
+        <div class="card rv">
+          <div class="card-ico"><svg viewBox="0 0 24 24">
+              <circle cx="9" cy="21" r="1" />
+              <circle cx="20" cy="21" r="1" />
+              <path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6" />
+            </svg></div>
+          <h3>Traivimiya</h3>
+          <p>Electronics & IoT community platform with an online store for Arduino, ESP32 modules, sensors and maker
+            kits.</p>
+          <div class="tags"><span class="tag">E-commerce</span><span class="tag">IoT</span><span
+              class="tag">Community</span></div>
+          <div class="card-bottom"><span class="card-url">traivimiya.in</span>
+            <div class="card-qr" id="qr-tv"></div>
+          </div>
+        </div>
+
+        <div class="card pu rv">
+          <div class="card-ico"><svg viewBox="0 0 24 24">
+              <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
+              <circle cx="9" cy="7" r="4" />
+              <path d="M23 21v-2a4 4 0 0 0-3-3.87" />
+              <path d="M16 3.13a4 4 0 0 1 0 7.75" />
+            </svg></div>
+          <h3>Community Hub</h3>
+          <p>Maker community showcase where creators share their DIY electronics projects, get feedback, and discuss on
+            forums.</p>
+          <div class="tags"><span class="tag">Projects</span><span class="tag">Forums</span><span
+              class="tag">Social</span></div>
+          <div class="card-bottom"><span class="card-url">community.traivimiya.in</span>
+            <div class="card-qr" id="qr-cm"></div>
+          </div>
+        </div>
+
+        <div class="card go rv">
+          <div class="card-ico"><svg viewBox="0 0 24 24">
+              <rect x="2" y="3" width="20" height="14" rx="2" />
+              <line x1="8" y1="21" x2="16" y2="21" />
+              <line x1="12" y1="17" x2="12" y2="21" />
+            </svg></div>
+          <h3>Antigravity Monitor</h3>
+          <p>Cross-platform serial monitor for developers. Multiple COM ports, any baud rate, JSON/Hex views -- clean &
+            fast.</p>
+          <div class="tags"><span class="tag">Desktop App</span><span class="tag">Electron</span><span
+              class="tag">Serial</span></div>
+          <div class="card-bottom"><span class="card-url">avmonitor.traivimiya.in</span>
+            <div class="card-qr" id="qr-av"></div>
+          </div>
+        </div>
+
+        <div class="card pk rv">
+          <div class="card-ico"><svg viewBox="0 0 24 24">
+              <path
+                d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z" />
+            </svg></div>
+          <h3>Do You Love Me?</h3>
+          <p>A fun, interactive love quiz page. Try clicking "No" -- I dare you! Built for smiles and good vibes.</p>
+          <div class="tags"><span class="tag">Fun</span><span class="tag">Interactive</span><span
+              class="tag">Viral</span></div>
+          <div class="card-bottom"><span class="card-url">funwebsite-nine.vercel.app</span>
+            <div class="card-qr" id="qr-fun"></div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </section>
+
+  <!-- SOCIAL -->
+  <section id="social">
+    <div class="ctr">
+      <div class="rv">
+        <h2 class="stitle">Connect With Me</h2>
+        <p class="ssub">Scan the QR codes to follow or check out my work</p>
+      </div>
+      <div class="social-grid">
+
+        <div class="social-card ig rv">
+          <svg class="sico" viewBox="0 0 24 24" stroke="var(--pk)">
+            <rect x="2" y="2" width="20" height="20" rx="5" />
+            <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z" />
+            <line x1="17.5" y1="6.5" x2="17.51" y2="6.5" />
+          </svg>
+          <h3>Personal Instagram</h3>
+          <div class="handle">@jagannath._.panigrahi</div>
+          <div class="social-qr" id="qr-ig1"></div>
+        </div>
+
+        <div class="social-card ig rv">
+          <svg class="sico" viewBox="0 0 24 24" stroke="var(--pk)">
+            <rect x="2" y="2" width="20" height="20" rx="5" />
+            <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z" />
+            <line x1="17.5" y1="6.5" x2="17.51" y2="6.5" />
+          </svg>
+          <h3>Traivimiya</h3>
+          <div class="handle">@traivimiya</div>
+          <div class="social-qr" id="qr-ig2"></div>
+        </div>
+
+        <div class="social-card gh rv">
+          <svg class="sico" viewBox="0 0 24 24" stroke="var(--txb)">
+            <path
+              d="M9 19c-5 1.5-5-2.5-7-3m14 6v-3.87a3.37 3.37 0 0 0-.94-2.61c3.14-.35 6.44-1.54 6.44-7A5.44 5.44 0 0 0 20 4.77 5.07 5.07 0 0 0 19.91 1S18.73.65 16 2.48a13.38 13.38 0 0 0-7 0C6.27.65 5.09 1 5.09 1A5.07 5.07 0 0 0 5 4.77a5.44 5.44 0 0 0-1.5 3.78c0 5.42 3.3 6.61 6.44 7A3.37 3.37 0 0 0 9 18.13V22" />
+          </svg>
+          <h3>GitHub</h3>
+          <div class="handle">LEDGNDARYbrahmin</div>
+          <div class="social-qr" id="qr-gh"></div>
+        </div>
+
+      </div>
+    </div>
+  </section>
+
+  <!-- STATS -->
+  <section id="stats">
+    <div class="ctr">
+      <div class="rv">
+        <h2 class="stitle">Live Hardware Stats</h2>
+        <p class="ssub">Real-time data from this ESP32 chip</p>
+      </div>
+      <div class="stats-panel rv">
+        <div class="stats-grid">
+          <div class="stat-item">
+            <div class="stat-val" id="st-chip">--</div>
+            <div class="stat-lbl">Chip</div>
+          </div>
+          <div class="stat-item">
+            <div class="stat-val" id="st-heap">--</div>
+            <div class="stat-lbl">Free Memory</div>
+          </div>
+          <div class="stat-item">
+            <div class="stat-val" id="st-up">--</div>
+            <div class="stat-lbl">Uptime</div>
+          </div>
+          <div class="stat-item">
+            <div class="stat-val" id="st-cli">--</div>
+            <div class="stat-lbl">Connected</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- FOOTER -->
+  <footer>
+    <div class="ctr">
+      <p class="copy">&copy; 2026 Jagannath's. Hosted on a microcontroller.</p>
+    </div>
+  </footer>
+
+  <script>
+    /* ---- Stars ---- */
+    (function () { var c = document.getElementById('stars'); for (var i = 0; i < 50; i++) { var s = document.createElement('div'); s.className = 'star'; s.style.left = Math.random() * 100 + '%'; s.style.top = Math.random() * 100 + '%'; s.style.setProperty('--d', (2 + Math.random() * 5) + 's'); s.style.setProperty('--o', (0.3 + Math.random() * 0.7).toFixed(2)); s.style.animationDelay = (Math.random() * 5) + 's'; if (Math.random() > .7) { s.style.width = '3px'; s.style.height = '3px'; s.style.boxShadow = '0 0 6px rgba(255,255,255,.5)' } c.appendChild(s) } })();
+
+    /* ---- Typewriter ---- */
+    (function () { var t = 'Jagannath', el = document.getElementById('typed'), i = 0; function go() { if (i <= t.length) { el.textContent = t.substring(0, i); i++; setTimeout(go, 120) } } setTimeout(go, 800) })();
+
+    /* ---- Scroll Reveal ---- */
+    (function () { var els = document.querySelectorAll('.rv'); var obs = new IntersectionObserver(function (en) { en.forEach(function (e) { if (e.isIntersecting) { e.target.classList.add('v'); obs.unobserve(e.target) } }) }, { threshold: .15 }); els.forEach(function (el) { obs.observe(el) }) })();
+
+    /* ---- QR Codes ---- */
+    (function () {
+      function makeQR(id, url) {
+        var el = document.getElementById(id);
+        if (el) {
+          el.innerHTML = '<img src="/api/qr?url=' + encodeURIComponent(url) + '" width="100%" height="100%" loading="lazy" style="border-radius:4px" alt="QR Code">';
+        }
+      }
+      makeQR('qr-tv', 'https://traivimiya.in');
+      makeQR('qr-cm', 'https://community.traivimiya.in');
+      makeQR('qr-av', 'https://avmonitor.traivimiya.in');
+      makeQR('qr-fun', 'https://funwebsite-nine.vercel.app');
+      makeQR('qr-ig1', 'https://instagram.com/jagannath._.panigrahi');
+      makeQR('qr-ig2', 'https://instagram.com/traivimiya');
+      makeQR('qr-gh', 'https://github.com/LEDGNDARYbrahmin');
+    })();
+
+    /* ---- Stats ---- */
+    (function () {
+      function fmt(s) { var h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), sc = s % 60; return h > 0 ? h + 'h ' + m + 'm' : m > 0 ? m + 'm ' + sc + 's' : sc + 's' }
+      function upd() { var x = new XMLHttpRequest(); x.open('GET', '/api/stats', true); x.timeout = 3000; x.onload = function () { if (x.status == 200) { try { var d = JSON.parse(x.responseText); document.getElementById('st-chip').textContent = d.chip || 'ESP32'; document.getElementById('st-heap').textContent = d.free_heap ? Math.round(d.free_heap / 1024) + 'KB' : '--'; document.getElementById('st-up').textContent = d.uptime ? fmt(d.uptime) : '--'; document.getElementById('st-cli').textContent = d.clients !== undefined ? d.clients : '--' } catch (e) { } } }; x.onerror = function () { }; x.send() }
+      upd(); setInterval(upd, 5000)
+    })();
+  </script>
+</body>
+
+</html>
