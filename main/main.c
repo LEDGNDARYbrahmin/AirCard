@@ -29,6 +29,7 @@
 #include "esp_log.h"
 #include "esp_mac.h"
 #include "esp_netif.h"
+#include "esp_partition.h"
 #include "esp_spiffs.h"
 #include "esp_system.h"
 #include "esp_timer.h"
@@ -43,6 +44,149 @@
 #include "wifi_config.h"
 
 static const char *TAG = "portfolio";
+
+/* ================================================================
+ *  Micro_Web Runtime Config & MWEB Raw Bundle Support
+ *
+ *  MWEB Binary Layout at 'storage' partition (0x190000):
+ *    [0..3]   Magic "MWEB"
+ *    [4..7]   uint32_t config_len (little-endian JSON)
+ *    [8..11]  uint32_t html_len   (little-endian HTML)
+ *    [12..]   config.json bytes followed immediately by index.html
+ *
+ *  If "MWEB" magic is not present, firmware falls back to SPIFFS
+ *  (/data/config.json and /data/index.html).
+ * ================================================================ */
+#define MWEB_MAGIC "MWEB"
+#define MWEB_HEADER_SIZE 12
+
+typedef struct {
+  char ssid[33];
+  char password[65];
+  char hostname[33];
+  uint8_t channel;
+} micro_web_config_t;
+
+static micro_web_config_t s_cfg;
+static const esp_partition_t *s_mweb_part = NULL;
+static uint32_t s_mweb_html_offset = 0;
+static uint32_t s_mweb_html_len = 0;
+static bool s_mweb_active = false;
+
+static void extract_json_string(const char *json, const char *key, char *out,
+                                size_t out_size) {
+  char pattern[48];
+  snprintf(pattern, sizeof(pattern), "\"%s\"", key);
+  const char *p = strstr(json, pattern);
+  if (!p)
+    return;
+  p += strlen(pattern);
+  while (*p && (*p == ' ' || *p == '\t' || *p == ':'))
+    p++;
+  if (*p != '"')
+    return;
+  p++;
+  size_t i = 0;
+  while (*p && *p != '"' && i < out_size - 1) {
+    if (*p == '\\' && *(p + 1)) {
+      p++;
+    }
+    out[i++] = *p++;
+  }
+  out[i] = '\0';
+}
+
+static void parse_runtime_config(const char *json) {
+  if (!json)
+    return;
+  char tmp[65];
+
+  tmp[0] = '\0';
+  extract_json_string(json, "ssid", tmp, sizeof(tmp));
+  if (tmp[0] != '\0') {
+    strlcpy(s_cfg.ssid, tmp, sizeof(s_cfg.ssid));
+  }
+
+  tmp[0] = '\0';
+  extract_json_string(json, "password", tmp, sizeof(tmp));
+  if (strlen(tmp) == 0 || strlen(tmp) >= 8) {
+    strlcpy(s_cfg.password, tmp, sizeof(s_cfg.password));
+  }
+
+  tmp[0] = '\0';
+  extract_json_string(json, "hostname", tmp, sizeof(tmp));
+  if (tmp[0] != '\0') {
+    strlcpy(s_cfg.hostname, tmp, sizeof(s_cfg.hostname));
+  }
+}
+
+static bool try_init_mweb_bundle(void) {
+  const esp_partition_t *part = esp_partition_find_first(
+      ESP_PARTITION_TYPE_DATA, ESP_PARTITION_SUBTYPE_DATA_SPIFFS, "storage");
+  if (!part)
+    return false;
+
+  uint8_t hdr[MWEB_HEADER_SIZE];
+  if (esp_partition_read(part, 0, hdr, sizeof(hdr)) != ESP_OK)
+    return false;
+
+  if (memcmp(hdr, MWEB_MAGIC, 4) != 0)
+    return false;
+
+  uint32_t cfg_len = (uint32_t)hdr[4] | ((uint32_t)hdr[5] << 8) |
+                     ((uint32_t)hdr[6] << 16) | ((uint32_t)hdr[7] << 24);
+  uint32_t html_len = (uint32_t)hdr[8] | ((uint32_t)hdr[9] << 8) |
+                      ((uint32_t)hdr[10] << 16) | ((uint32_t)hdr[11] << 24);
+
+  if (cfg_len > 2048 || html_len == 0 ||
+      (MWEB_HEADER_SIZE + cfg_len + html_len) > part->size) {
+    ESP_LOGW(TAG, "Invalid MWEB header lengths (cfg=%lu, html=%lu)",
+             (unsigned long)cfg_len, (unsigned long)html_len);
+    return false;
+  }
+
+  if (cfg_len > 0) {
+    char *cfg_buf = malloc(cfg_len + 1);
+    if (cfg_buf) {
+      if (esp_partition_read(part, MWEB_HEADER_SIZE, cfg_buf, cfg_len) ==
+          ESP_OK) {
+        cfg_buf[cfg_len] = '\0';
+        parse_runtime_config(cfg_buf);
+      }
+      free(cfg_buf);
+    }
+  }
+
+  s_mweb_part = part;
+  s_mweb_html_offset = MWEB_HEADER_SIZE + cfg_len;
+  s_mweb_html_len = html_len;
+  s_mweb_active = true;
+
+  ESP_LOGI(TAG, "Loaded Micro_Web MWEB bundle (cfg=%lu B, html=%lu B)",
+           (unsigned long)cfg_len, (unsigned long)html_len);
+  return true;
+}
+
+static void init_runtime_config(void) {
+  strlcpy(s_cfg.ssid, AP_SSID, sizeof(s_cfg.ssid));
+  strlcpy(s_cfg.password, AP_PASSWORD, sizeof(s_cfg.password));
+  strlcpy(s_cfg.hostname, MDNS_HOSTNAME, sizeof(s_cfg.hostname));
+  s_cfg.channel = AP_CHANNEL;
+}
+
+static void load_spiffs_config(void) {
+  FILE *f = fopen("/data/config.json", "r");
+  if (!f)
+    return;
+  char buf[512];
+  size_t n = fread(buf, 1, sizeof(buf) - 1, f);
+  fclose(f);
+  if (n > 0) {
+    buf[n] = '\0';
+    parse_runtime_config(buf);
+    ESP_LOGI(TAG, "Loaded /data/config.json from SPIFFS");
+  }
+}
 
 /* ================================================================
  *  SPIFFS
@@ -99,17 +243,17 @@ static void init_wifi_ap(void) {
       WIFI_EVENT, ESP_EVENT_ANY_ID, &wifi_event_handler, NULL, NULL));
 
   wifi_config_t wifi_config = {0};
-  memcpy(wifi_config.ap.ssid, AP_SSID, strlen(AP_SSID));
-  wifi_config.ap.ssid_len = strlen(AP_SSID);
-  wifi_config.ap.channel = AP_CHANNEL;
+  memcpy(wifi_config.ap.ssid, s_cfg.ssid, strlen(s_cfg.ssid));
+  wifi_config.ap.ssid_len = strlen(s_cfg.ssid);
+  wifi_config.ap.channel = s_cfg.channel;
   wifi_config.ap.max_connection = AP_MAX_CONN;
   wifi_config.ap.authmode = WIFI_AUTH_OPEN;
   wifi_config.ap.pmf_cfg.required = false;
   wifi_config.ap.pmf_cfg.capable = false;
 
-  /* If password is set, use WPA2 */
-  if (strlen(AP_PASSWORD) > 0) {
-    strlcpy((char *)wifi_config.ap.password, AP_PASSWORD,
+  /* If password is set (>= 8 chars), use WPA2 */
+  if (strlen(s_cfg.password) >= 8) {
+    strlcpy((char *)wifi_config.ap.password, s_cfg.password,
             sizeof(wifi_config.ap.password));
     wifi_config.ap.authmode = WIFI_AUTH_WPA2_PSK;
   }
@@ -125,9 +269,9 @@ static void init_wifi_ap(void) {
   ESP_ERROR_CHECK(esp_wifi_start());
 
   ESP_LOGI(TAG, "╔══════════════════════════════════════╗");
-  ESP_LOGI(TAG, "║   WiFi AP started: \"%s\"", AP_SSID);
+  ESP_LOGI(TAG, "║   WiFi AP started: \"%s\"", s_cfg.ssid);
   ESP_LOGI(TAG, "║   Portal: http://%s", PORTAL_IP);
-  ESP_LOGI(TAG, "║   mDNS:   http://%s.local", MDNS_HOSTNAME);
+  ESP_LOGI(TAG, "║   mDNS:   http://%s.local", s_cfg.hostname);
   ESP_LOGI(TAG, "╚══════════════════════════════════════╝");
 }
 
@@ -136,10 +280,10 @@ static void init_wifi_ap(void) {
  * ================================================================ */
 static void init_mdns(void) {
   ESP_ERROR_CHECK(mdns_init());
-  mdns_hostname_set(MDNS_HOSTNAME);
-  mdns_instance_name_set("Jagannath's Portfolio");
+  mdns_hostname_set(s_cfg.hostname);
+  mdns_instance_name_set(s_cfg.ssid);
   mdns_service_add(NULL, "_http", "_tcp", 80, NULL, 0);
-  ESP_LOGI(TAG, "mDNS: http://%s.local", MDNS_HOSTNAME);
+  ESP_LOGI(TAG, "mDNS: http://%s.local", s_cfg.hostname);
 }
 
 /* ================================================================
@@ -173,9 +317,27 @@ static esp_err_t serve_file(httpd_req_t *req, const char *path,
 }
 
 /**
- * GET / — Serve the portfolio page
+ * GET / — Serve the hosted page (from MWEB bundle or SPIFFS)
  */
 static esp_err_t root_handler(httpd_req_t *req) {
+  if (s_mweb_active && s_mweb_part) {
+    httpd_resp_set_type(req, "text/html");
+    httpd_resp_set_hdr(req, "Cache-Control", "no-cache");
+    char buf[512];
+    uint32_t offset = s_mweb_html_offset;
+    uint32_t remaining = s_mweb_html_len;
+    while (remaining > 0) {
+      size_t to_read = remaining < sizeof(buf) ? remaining : sizeof(buf);
+      if (esp_partition_read(s_mweb_part, offset, buf, to_read) != ESP_OK) {
+        break;
+      }
+      httpd_resp_send_chunk(req, buf, to_read);
+      offset += to_read;
+      remaining -= to_read;
+    }
+    httpd_resp_send_chunk(req, NULL, 0);
+    return ESP_OK;
+  }
   return serve_file(req, "/data/index.html", "text/html");
 }
 
@@ -522,8 +684,12 @@ void app_main(void) {
   }
   ESP_ERROR_CHECK(ret);
 
-  /* Mount SPIFFS */
-  ESP_ERROR_CHECK(init_spiffs());
+  /* Load default runtime config, then check MWEB bundle or SPIFFS */
+  init_runtime_config();
+  if (!try_init_mweb_bundle()) {
+    ESP_ERROR_CHECK(init_spiffs());
+    load_spiffs_config();
+  }
 
   /* Configure Seeed Studio XIAO ESP32-C6 Antenna and LED */
   /* GPIO 3 (WIFI_ENABLE) = LOW to enable RF Switch */
@@ -556,8 +722,8 @@ void app_main(void) {
   start_webserver();
 
   ESP_LOGI(TAG, "");
-  ESP_LOGI(TAG, "🚀 Portfolio is LIVE!");
-  ESP_LOGI(TAG, "   Connect to WiFi: \"%s\"", AP_SSID);
+  ESP_LOGI(TAG, "🚀 Micro_Web is LIVE!");
+  ESP_LOGI(TAG, "   Connect to WiFi: \"%s\"", s_cfg.ssid);
   ESP_LOGI(TAG, "   The portal will pop up automatically.");
   ESP_LOGI(TAG, "   Or visit: http://%s", PORTAL_IP);
   ESP_LOGI(TAG, "");

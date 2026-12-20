@@ -1,0 +1,895 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Micro_Web Studio // Design & Flash Your ESP32 Website</title>
+  <meta name="description" content="Design a custom micro-website in your browser and flash it straight to an ESP32 over USB via WebSerial.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Inter:wght@400;500;600&family=Roboto+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #000000;
+      --surface: #0a0a0c;
+      --surface-2: #121216;
+      --text: #FFFFFF;
+      --text-soft: #EDEDEE;
+      --text-muted: #888892;
+      --border: rgba(255, 255, 255, 0.14);
+      --border-strong: rgba(255, 255, 255, 0.36);
+      --font-display: 'Barlow Condensed', sans-serif;
+      --font-sans: 'Inter', -apple-system, sans-serif;
+      --font-mono: 'Roboto Mono', monospace;
+      --radius-sm: 2px;
+      --radius-md: 4px;
+      --ease: cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--font-sans);
+      font-size: 14px;
+      min-height: 100vh;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    a { color: inherit; text-decoration: none; }
+    button { font-family: inherit; cursor: pointer; background: none; border: none; color: inherit; }
+    :focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
+
+    /* Header */
+    .topbar {
+      height: 60px;
+      padding: 0 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid var(--border);
+      background: rgba(0, 0, 0, 0.94);
+      position: sticky;
+      top: 0;
+      z-index: 50;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-family: var(--font-display);
+      font-size: 22px;
+      font-weight: 700;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+    }
+
+    .brand-tag {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--text-muted);
+      border: 1px solid var(--border);
+      padding: 2px 8px;
+      border-radius: var(--radius-sm);
+      letter-spacing: 0.1em;
+    }
+
+    .top-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 9px 16px;
+      border: 1px solid var(--text);
+      border-radius: var(--radius-sm);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      transition: background 0.25s var(--ease), color 0.25s var(--ease), border-color 0.25s var(--ease);
+    }
+
+    .btn:hover:not(:disabled) { background: var(--text); color: var(--bg); }
+    .btn:disabled { opacity: 0.35; cursor: not-allowed; }
+    .btn-solid { background: var(--text); color: var(--bg); }
+    .btn-solid:hover:not(:disabled) { background: transparent; color: var(--text); }
+    .btn-ghost { border-color: var(--border); color: var(--text-soft); }
+    .btn-ghost:hover:not(:disabled) { border-color: var(--text); background: var(--text); color: var(--bg); }
+
+    /* Main Split Workspace */
+    .studio {
+      display: grid;
+      grid-template-columns: 440px 1fr;
+      min-height: calc(100vh - 60px);
+    }
+
+    /* Left Editor Panel */
+    .editor-pane {
+      border-right: 1px solid var(--border);
+      background: var(--surface);
+      display: flex;
+      flex-direction: column;
+      max-height: calc(100vh - 60px);
+      overflow-y: auto;
+    }
+
+    .pane-tabs {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      border-bottom: 1px solid var(--border);
+      position: sticky;
+      top: 0;
+      background: var(--surface);
+      z-index: 10;
+    }
+
+    .pane-tab {
+      padding: 13px 10px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      border-bottom: 2px solid transparent;
+      transition: all 0.2s;
+    }
+
+    .pane-tab:hover { color: var(--text); }
+    .pane-tab.active { color: var(--text); border-bottom-color: var(--text); font-weight: 700; }
+
+    .tab-body { padding: 20px; display: none; flex-direction: column; gap: 18px; }
+    .tab-body.active { display: flex; }
+
+    .field-group { display: flex; flex-direction: column; gap: 6px; }
+    .field-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+
+    label.field-label {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+    }
+
+    .input, .textarea, .select {
+      width: 100%;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      color: var(--text);
+      padding: 10px 12px;
+      font-family: var(--font-sans);
+      font-size: 13px;
+      transition: border-color 0.2s;
+    }
+
+    .input:focus, .textarea:focus, .select:focus {
+      outline: none;
+      border-color: var(--text);
+    }
+
+    .textarea { resize: vertical; min-height: 76px; line-height: 1.5; }
+    .code-area { font-family: var(--font-mono); font-size: 12px; min-height: 360px; }
+
+    .template-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .tpl-card {
+      padding: 12px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      background: var(--bg);
+      text-align: left;
+      transition: all 0.2s;
+    }
+
+    .tpl-card:hover { border-color: var(--border-strong); }
+    .tpl-card.active { border-color: var(--text); background: var(--surface-2); }
+    .tpl-title { font-family: var(--font-mono); font-size: 12px; font-weight: 700; margin-bottom: 4px; }
+    .tpl-desc { font-size: 11px; color: var(--text-muted); }
+
+    .link-item {
+      display: grid;
+      grid-template-columns: 1fr 1.3fr auto;
+      gap: 6px;
+      align-items: center;
+    }
+
+    .remove-btn {
+      width: 34px;
+      height: 36px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      font-family: var(--font-mono);
+      color: var(--text-muted);
+    }
+    .remove-btn:hover { border-color: var(--text); color: var(--text); }
+
+    .toggle-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      background: var(--bg);
+      font-size: 12px;
+    }
+
+    /* Right Preview & Flash Panel */
+    .preview-pane {
+      display: flex;
+      flex-direction: column;
+      background: var(--bg);
+    }
+
+    .preview-bar {
+      padding: 10px 20px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      background: var(--surface);
+    }
+
+    .device-switch { display: flex; gap: 6px; }
+    .pill-btn {
+      padding: 6px 12px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--text-muted);
+      letter-spacing: 0.08em;
+    }
+    .pill-btn.active { border-color: var(--text); color: var(--bg); background: var(--text); font-weight: 700; }
+
+    .size-meter {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--text-muted);
+      letter-spacing: 0.08em;
+    }
+    .size-meter strong { color: var(--text); }
+
+    .preview-stage {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      background-image:
+        linear-gradient(rgba(255,255,255,0.03) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255,255,255,0.03) 1px, transparent 1px);
+      background-size: 32px 32px;
+      min-height: 440px;
+    }
+
+    .preview-frame {
+      width: 100%;
+      height: 540px;
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-md);
+      background: #000;
+      transition: width 0.3s var(--ease);
+    }
+    .preview-frame.mobile { width: 375px; }
+
+    /* Flash Dock */
+    .flash-dock {
+      border-top: 1px solid var(--border);
+      background: var(--surface);
+      padding: 18px 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .flash-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+
+    .flash-title {
+      font-family: var(--font-display);
+      font-size: 20px;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+    }
+
+    .flash-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+
+    .progress-track {
+      height: 6px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: var(--text);
+      transition: width 0.2s linear;
+    }
+
+    .flash-log {
+      height: 116px;
+      overflow-y: auto;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 10px 12px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      line-height: 1.6;
+      color: var(--text-soft);
+      white-space: pre-wrap;
+    }
+
+    .log-dim { color: var(--text-muted); }
+
+    @media (max-width: 960px) {
+      .studio { grid-template-columns: 1fr; }
+      .editor-pane { max-height: none; border-right: none; border-bottom: 1px solid var(--border); }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span>MICRO_WEB</span>
+      <span class="brand-tag">STUDIO · ESP32</span>
+    </div>
+    <div class="top-actions">
+      <button class="btn btn-ghost" id="downloadHtmlBtn">Download HTML</button>
+      <button class="btn btn-ghost" id="downloadBinBtn">Download MWEB .bin</button>
+      <a class="btn btn-ghost" href="https://github.com/LEDGNDARYbrahmin/Micro_Web" target="_blank" rel="noopener noreferrer">GitHub</a>
+    </div>
+  </header>
+
+  <main class="studio">
+    <!-- Left Panel: Builder Controls -->
+    <aside class="editor-pane" aria-label="Website customizer">
+      <div class="pane-tabs" role="tablist">
+        <button class="pane-tab active" role="tab" data-tab="design">01 Design</button>
+        <button class="pane-tab" role="tab" data-tab="wifi">02 WiFi &amp; AP</button>
+        <button class="pane-tab" role="tab" data-tab="code">03 HTML</button>
+      </div>
+
+      <!-- TAB 1: DESIGN -->
+      <div class="tab-body active" id="tab-design">
+        <div class="field-group">
+          <label class="field-label">Template</label>
+          <div class="template-grid" id="templateGrid">
+            <button class="tpl-card active" data-tpl="portfolio">
+              <div class="tpl-title">Monochrome Portfolio</div>
+              <div class="tpl-desc">Minimal aerospace bio + links + ESP32 stats</div>
+            </button>
+            <button class="tpl-card" data-tpl="vcard">
+              <div class="tpl-title">Digital Business Card</div>
+              <div class="tpl-desc">Pocket networking card with instant actions</div>
+            </button>
+            <button class="tpl-card" data-tpl="linkhub">
+              <div class="tpl-title">Link Hub</div>
+              <div class="tpl-desc">Clean link-in-bio stack for events &amp; demos</div>
+            </button>
+            <button class="tpl-card" data-tpl="event">
+              <div class="tpl-title">Event WiFi Portal</div>
+              <div class="tpl-desc">Schedule, venue info &amp; announcement page</div>
+            </button>
+          </div>
+        </div>
+
+        <div class="field-group">
+          <label class="field-label" for="siteName">Display Name / Title</label>
+          <input class="input" id="siteName" value="Jagannath" placeholder="Your Name or Brand">
+        </div>
+
+        <div class="field-group">
+          <label class="field-label" for="siteRole">Role / Subtitle</label>
+          <input class="input" id="siteRole" value="Embedded Systems &amp; IoT Developer" placeholder="What you build">
+        </div>
+
+        <div class="field-group">
+          <label class="field-label" for="siteBio">Short Bio / Message</label>
+          <textarea class="textarea" id="siteBio">Hosted directly on an ESP32 over Wi-Fi 6. Zero cloud servers, zero monthly fees — just pure embedded web engineering.</textarea>
+        </div>
+
+        <div class="field-row">
+          <div class="field-group">
+            <label class="field-label" for="accentColor">Accent Color</label>
+            <input class="input" id="accentColor" type="color" value="#ffffff" style="height:40px;padding:4px;">
+          </div>
+          <div class="field-group">
+            <label class="field-label" for="bgStyle">Theme</label>
+            <select class="select" id="bgStyle">
+              <option value="obsidian" selected>Pitch Black (#000000)</option>
+              <option value="slate">Deep Slate (#0b0f19)</option>
+              <option value="paper">Minimal Light (#f6f6f7)</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="field-group">
+          <div style="display:flex;justify-content:space-between;align-items:center;">
+            <label class="field-label">Links</label>
+            <button class="pill-btn" id="addLinkBtn">+ Add Link</button>
+          </div>
+          <div id="linksContainer" style="display:flex;flex-direction:column;gap:8px;"></div>
+        </div>
+
+        <label class="toggle-row">
+          <span>Show live ESP32 hardware stats (<code style="font-family:var(--font-mono);">/api/stats</code>)</span>
+          <input type="checkbox" id="showStats" checked>
+        </label>
+      </div>
+
+      <!-- TAB 2: WIFI & AP -->
+      <div class="tab-body" id="tab-wifi">
+        <div class="field-group">
+          <label class="field-label" for="apSsid">WiFi Network Name (SSID)</label>
+          <input class="input" id="apSsid" maxlength="32" value="Know Me By Jagannath">
+        </div>
+        <div class="field-group">
+          <label class="field-label" for="apPassword">WiFi Password (leave empty for Open Captive Portal)</label>
+          <input class="input" id="apPassword" maxlength="64" placeholder="Empty = Open network (or 8+ chars for WPA2)">
+        </div>
+        <div class="field-group">
+          <label class="field-label" for="mdnsHost">mDNS Hostname (.local)</label>
+          <input class="input" id="mdnsHost" maxlength="32" value="portfolio">
+        </div>
+        <div class="field-group">
+          <label class="field-label">Generated config.json (Embedded in MWEB Bundle)</label>
+          <pre id="configPreview" style="background:var(--bg);border:1px solid var(--border);padding:12px;border-radius:var(--radius-sm);font-family:var(--font-mono);font-size:12px;color:var(--text-soft);overflow-x:auto;"></pre>
+        </div>
+        <p style="font-size:12px;color:var(--text-muted);line-height:1.6;">
+          When flashed to offset <code style="font-family:var(--font-mono);color:var(--text);">0x190000</code>, Micro_Web reads the <code style="font-family:var(--font-mono);color:var(--text);">MWEB</code> header directly from flash on boot and configures your custom WiFi SSID, password, and mDNS hostname automatically — no C compilation needed.
+        </p>
+      </div>
+
+      <!-- TAB 3: RAW HTML -->
+      <div class="tab-body" id="tab-code">
+        <div class="toggle-row">
+          <span>Custom HTML Override Mode</span>
+          <input type="checkbox" id="customHtmlToggle">
+        </div>
+        <div class="field-group">
+          <label class="field-label" for="rawHtmlEditor">Generated / Custom index.html</label>
+          <textarea class="textarea code-area" id="rawHtmlEditor" spellcheck="false"></textarea>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Right Panel: Live Preview & USB Flasher -->
+    <section class="preview-pane" aria-label="Live preview and ESP32 flasher">
+      <div class="preview-bar">
+        <div class="device-switch">
+          <button class="pill-btn active" data-view="mobile">MOBILE (375PX)</button>
+          <button class="pill-btn" data-view="desktop">DESKTOP</button>
+        </div>
+        <div class="size-meter" id="sizeMeter">
+          BUNDLE: <strong>0.0 KB</strong> / 448 KB (0x190000)
+        </div>
+      </div>
+
+      <div class="preview-stage">
+        <iframe id="previewFrame" class="preview-frame mobile" title="Live website preview" sandbox="allow-scripts"></iframe>
+      </div>
+
+      <div class="flash-dock">
+        <div class="flash-header">
+          <div>
+            <div class="flash-title">ESP32 USB Flasher (WebSerial · esptool-js)</div>
+            <div style="font-family:var(--font-mono);font-size:11px;color:var(--text-muted);" id="serialHint">
+              Plug in your ESP32 via USB (Chrome / Edge) and flash your customized site to 0x190000.
+            </div>
+          </div>
+          <div class="flash-actions">
+            <button class="btn btn-solid" id="flashSiteBtn">⚡ Flash Website to ESP32</button>
+            <button class="btn btn-ghost" id="clearLogBtn">Clear Log</button>
+          </div>
+        </div>
+
+        <div class="progress-track" aria-label="Flash progress">
+          <div class="progress-fill" id="progressFill"></div>
+        </div>
+
+        <div class="flash-log" id="flashLog" role="log" aria-live="polite"></div>
+      </div>
+    </section>
+  </main>
+
+  <script type="module">
+    /* =========================================================================
+       STATE & DEFAULT LINKS
+       ========================================================================= */
+    const STORAGE_OFFSET = 0x190000;
+    const STORAGE_MAX_BYTES = 0x70000; // 448 KB
+
+    let currentTemplate = 'portfolio';
+    let links = [
+      { label: 'GitHub', url: 'https://github.com/LEDGNDARYbrahmin/Micro_Web' },
+      { label: 'ESP-Viper Project', url: 'https://ledgndarybrahmin.github.io/ESP-Viper/' },
+      { label: 'Email Me', url: 'mailto:hello@example.com' }
+    ];
+
+    const els = {
+      siteName: document.getElementById('siteName'),
+      siteRole: document.getElementById('siteRole'),
+      siteBio: document.getElementById('siteBio'),
+      accentColor: document.getElementById('accentColor'),
+      bgStyle: document.getElementById('bgStyle'),
+      showStats: document.getElementById('showStats'),
+      apSsid: document.getElementById('apSsid'),
+      apPassword: document.getElementById('apPassword'),
+      mdnsHost: document.getElementById('mdnsHost'),
+      configPreview: document.getElementById('configPreview'),
+      customHtmlToggle: document.getElementById('customHtmlToggle'),
+      rawHtmlEditor: document.getElementById('rawHtmlEditor'),
+      linksContainer: document.getElementById('linksContainer'),
+      previewFrame: document.getElementById('previewFrame'),
+      sizeMeter: document.getElementById('sizeMeter'),
+      flashSiteBtn: document.getElementById('flashSiteBtn'),
+      progressFill: document.getElementById('progressFill'),
+      flashLog: document.getElementById('flashLog')
+    };
+
+    function log(msg, dim = false) {
+      const ts = new Date().toTimeString().split(' ')[0];
+      const div = document.createElement('div');
+      if (dim) div.className = 'log-dim';
+      div.textContent = `[${ts}] ${msg}`;
+      els.flashLog.appendChild(div);
+      els.flashLog.scrollTop = els.flashLog.scrollHeight;
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    /* =========================================================================
+       HTML SITE GENERATOR (Self-contained, offline-ready for ESP32)
+       ========================================================================= */
+    function getConfigObj() {
+      return {
+        ssid: els.apSsid.value.trim() || 'Micro_Web',
+        password: els.apPassword.value.trim(),
+        hostname: (els.mdnsHost.value.trim() || 'portfolio').replace(/[^a-zA-Z0-9-]/g, '').toLowerCase()
+      };
+    }
+
+    function generateSiteHtml() {
+      const name = escapeHtml(els.siteName.value.trim() || 'Micro_Web');
+      const role = escapeHtml(els.siteRole.value.trim());
+      const bio = escapeHtml(els.siteBio.value.trim());
+      const accent = els.accentColor.value || '#ffffff';
+      const theme = els.bgStyle.value;
+      const showStats = els.showStats.checked;
+
+      const palette = theme === 'paper'
+        ? { bg: '#f6f6f7', card: '#ffffff', text: '#0b0b0d', muted: '#5c5c66', border: 'rgba(0,0,0,0.12)' }
+        : theme === 'slate'
+        ? { bg: '#0b0f19', card: '#121826', text: '#f3f4f6', muted: '#9ca3af', border: 'rgba(255,255,255,0.12)' }
+        : { bg: '#000000', card: '#0a0a0c', text: '#ffffff', muted: '#8a8a94', border: 'rgba(255,255,255,0.15)' };
+
+      const badgeLabel = currentTemplate === 'vcard'
+        ? 'DIGITAL CARD // ESP32'
+        : currentTemplate === 'linkhub'
+        ? 'LINK HUB // MICRO_WEB'
+        : currentTemplate === 'event'
+        ? 'EVENT PORTAL // LIVE'
+        : 'MICRO_WEB // HOSTED ON ESP32';
+
+      const linksMarkup = links
+        .filter((l) => l.label.trim())
+        .map((l) => `<a class="link-btn" href="${escapeHtml(l.url || '#')}" target="_blank" rel="noopener"><span>${escapeHtml(l.label)}</span><span>→</span></a>`)
+        .join('');
+
+      const statsMarkup = showStats ? `
+        <div class="stats" id="statsBar">
+          <div><span>CHIP</span><strong id="stChip">ESP32</strong></div>
+          <div><span>UPTIME</span><strong id="stUp">0s</strong></div>
+          <div><span>CLIENTS</span><strong id="stCli">1</strong></div>
+        </div>
+        <script>
+          fetch('/api/stats').then(r=>r.json()).then(d=>{
+            document.getElementById('stChip').textContent=d.chip||'ESP32';
+            document.getElementById('stUp').textContent=(d.uptime||0)+'s';
+            document.getElementById('stCli').textContent=d.clients??1;
+          }).catch(()=>{});
+        <\/script>` : '';
+
+      return `<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>${name}</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;background:${palette.bg};color:${palette.text};min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px;line-height:1.55}
+.wrap{width:100%;max-width:440px;background:${palette.card};border:1px solid ${palette.border};border-radius:6px;padding:32px 24px}
+.tag{font-family:monospace;font-size:11px;letter-spacing:.16em;color:${palette.muted};text-transform:uppercase;margin-bottom:14px}
+h1{font-size:32px;font-weight:700;letter-spacing:-.02em;margin-bottom:6px;color:${palette.text}}
+.role{font-size:14px;color:${accent};font-family:monospace;margin-bottom:16px;opacity:.92}
+.bio{font-size:14px;color:${palette.muted};margin-bottom:24px}
+.links{display:flex;flex-direction:column;gap:10px;margin-bottom:24px}
+.link-btn{display:flex;justify-content:space-between;align-items:center;padding:12px 16px;border:1px solid ${palette.border};border-radius:4px;color:${palette.text};text-decoration:none;font-size:13px;font-weight:600;transition:border-color .2s,transform .15s}
+.link-btn:hover{border-color:${accent};transform:translateY(-1px)}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;padding-top:18px;border-top:1px solid ${palette.border};font-family:monospace;font-size:11px}
+.stats span{display:block;color:${palette.muted};margin-bottom:2px}
+.stats strong{color:${palette.text};font-size:12px}
+</style>
+</head>
+<body>
+<main class="wrap">
+  <div class="tag">${badgeLabel}</div>
+  <h1>${name}</h1>
+  ${role ? `<div class="role">${role}</div>` : ''}
+  ${bio ? `<p class="bio">${bio}</p>` : ''}
+  <div class="links">${linksMarkup}</div>
+  ${statsMarkup}
+</main>
+</body>
+</html>`;
+    }
+
+    /* =========================================================================
+       MWEB BINARY PACKER (Matches main/main.c MWEB_MAGIC format)
+       [0..3]  "MWEB"
+       [4..7]  uint32_t config_len (LE)
+       [8..11] uint32_t html_len   (LE)
+       [12..]  config.json + index.html
+       ========================================================================= */
+    function buildMwebBundle() {
+      const encoder = new TextEncoder();
+      const cfgBytes = encoder.encode(JSON.stringify(getConfigObj()));
+      const htmlStr = els.customHtmlToggle.checked ? els.rawHtmlEditor.value : generateSiteHtml();
+      const htmlBytes = encoder.encode(htmlStr);
+
+      const totalLen = 12 + cfgBytes.length + htmlBytes.length;
+      const paddedLen = Math.ceil(totalLen / 4096) * 4096; // 4KB flash sector aligned
+      const buf = new Uint8Array(paddedLen);
+      buf.fill(0xff);
+
+      buf[0] = 0x4d; // M
+      buf[1] = 0x57; // W
+      buf[2] = 0x45; // E
+      buf[3] = 0x42; // B
+
+      const view = new DataView(buf.buffer);
+      view.setUint32(4, cfgBytes.length, true);
+      view.setUint32(8, htmlBytes.length, true);
+
+      buf.set(cfgBytes, 12);
+      buf.set(htmlBytes, 12 + cfgBytes.length);
+
+      return { buf, totalLen, htmlStr };
+    }
+
+    /* =========================================================================
+       RENDER UI & LIVE PREVIEW
+       ========================================================================= */
+    function renderLinks() {
+      els.linksContainer.innerHTML = links
+        .map((l, idx) => `
+          <div class="link-item">
+            <input class="input" data-link-label="${idx}" value="${escapeHtml(l.label)}" placeholder="Label">
+            <input class="input" data-link-url="${idx}" value="${escapeHtml(l.url)}" placeholder="https://...">
+            <button class="remove-btn" data-link-del="${idx}" title="Remove link">×</button>
+          </div>
+        `)
+        .join('');
+
+      els.linksContainer.querySelectorAll('[data-link-label]').forEach((inp) => {
+        inp.addEventListener('input', () => {
+          links[Number(inp.dataset.linkLabel)].label = inp.value;
+          updateAll();
+        });
+      });
+      els.linksContainer.querySelectorAll('[data-link-url]').forEach((inp) => {
+        inp.addEventListener('input', () => {
+          links[Number(inp.dataset.linkUrl)].url = inp.value;
+          updateAll();
+        });
+      });
+      els.linksContainer.querySelectorAll('[data-link-del]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          links.splice(Number(btn.dataset.linkDel), 1);
+          renderLinks();
+          updateAll();
+        });
+      });
+    }
+
+    function updateAll() {
+      const cfg = getConfigObj();
+      els.configPreview.textContent = JSON.stringify(cfg, null, 2);
+
+      if (!els.customHtmlToggle.checked) {
+        els.rawHtmlEditor.value = generateSiteHtml();
+      }
+
+      const { totalLen, htmlStr } = buildMwebBundle();
+      els.previewFrame.srcdoc = htmlStr;
+
+      const kb = (totalLen / 1024).toFixed(1);
+      const over = totalLen > STORAGE_MAX_BYTES;
+      els.sizeMeter.innerHTML = `BUNDLE: <strong style="color:${over ? '#ff4d4d' : '#fff'}">${kb} KB</strong> / 448 KB (0x190000)`;
+      els.flashSiteBtn.disabled = over || !('serial' in navigator);
+    }
+
+    /* =========================================================================
+       WEBSERIAL FLASHING VIA ESPTOOL-JS
+       ========================================================================= */
+    function uint8ToBinaryString(u8) {
+      let str = '';
+      for (let i = 0; i < u8.length; i++) str += String.fromCharCode(u8[i]);
+      return str;
+    }
+
+    els.flashSiteBtn.addEventListener('click', async () => {
+      if (!('serial' in navigator)) {
+        log('WebSerial is not supported in this browser. Use Chrome or Edge.', true);
+        return;
+      }
+
+      const { buf, totalLen } = buildMwebBundle();
+      if (totalLen > STORAGE_MAX_BYTES) {
+        log('Error: Website bundle exceeds 448 KB storage partition limit.');
+        return;
+      }
+
+      els.flashSiteBtn.disabled = true;
+      els.progressFill.style.width = '0%';
+      log('Loading esptool-js module...');
+
+      let transport = null;
+      try {
+        const esptool = await import('https://unpkg.com/esptool-js@0.4.5/bundle.js');
+        const port = await navigator.serial.requestPort({
+          filters: [
+            { usbVendorId: 0x303a }, // Espressif Native USB (ESP32-C6 / S3 / C3)
+            { usbVendorId: 0x10c4 }, // CP2102
+            { usbVendorId: 0x1a86 }, // CH340
+            { usbVendorId: 0x0403 }  // FTDI
+          ]
+        });
+
+        transport = new esptool.Transport(port, true);
+        const terminal = {
+          clean: () => {},
+          writeLine: (data) => log(data, true),
+          write: (data) => { if (data && data.trim()) log(data.trim(), true); }
+        };
+
+        const loader = new esptool.ESPLoader({
+          transport,
+          baudrate: 460800,
+          terminal
+        });
+
+        log('Connecting to ESP32 bootloader (hold BOOT if needed)...');
+        const chip = await loader.main();
+        log(`Connected! Detected chip: ${chip}`);
+
+        log(`Flashing MWEB bundle (${(buf.length / 1024).toFixed(1)} KB) to 0x190000...`);
+        await loader.writeFlash({
+          fileArray: [{ data: uint8ToBinaryString(buf), address: STORAGE_OFFSET }],
+          flashSize: 'keep',
+          eraseAll: false,
+          compress: true,
+          reportProgress: (_idx, written, total) => {
+            const pct = Math.round((written / total) * 100);
+            els.progressFill.style.width = `${pct}%`;
+          }
+        });
+
+        log('Resetting ESP32...');
+        await loader.hardReset();
+        els.progressFill.style.width = '100%';
+        log(`SUCCESS! Connect to WiFi "${getConfigObj().ssid}" to see your live website.`);
+      } catch (err) {
+        log(`Flash error: ${err.message || err}`);
+      } finally {
+        try { if (transport) await transport.disconnect(); } catch (_) {}
+        els.flashSiteBtn.disabled = false;
+      }
+    });
+
+    /* =========================================================================
+       EVENTS & DOWNLOADS
+       ========================================================================= */
+    document.querySelectorAll('.pane-tab').forEach((tab) => {
+      tab.addEventListener('click', () => {
+        document.querySelectorAll('.pane-tab').forEach((t) => t.classList.remove('active'));
+        document.querySelectorAll('.tab-body').forEach((b) => b.classList.remove('active'));
+        tab.classList.add('active');
+        document.getElementById(`tab-${tab.dataset.tab}`).classList.add('active');
+      });
+    });
+
+    document.querySelectorAll('.tpl-card').forEach((card) => {
+      card.addEventListener('click', () => {
+        currentTemplate = card.dataset.tpl;
+        document.querySelectorAll('.tpl-card').forEach((c) => c.classList.remove('active'));
+        card.classList.add('active');
+        els.customHtmlToggle.checked = false;
+        updateAll();
+      });
+    });
+
+    document.querySelectorAll('[data-view]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('[data-view]').forEach((b) => b.classList.remove('active'));
+        btn.classList.add('active');
+        els.previewFrame.classList.toggle('mobile', btn.dataset.view === 'mobile');
+      });
+    });
+
+    document.getElementById('addLinkBtn').addEventListener('click', () => {
+      links.push({ label: 'New Link', url: 'https://' });
+      renderLinks();
+      updateAll();
+    });
+
+    ['siteName', 'siteRole', 'siteBio', 'accentColor', 'bgStyle', 'showStats', 'apSsid', 'apPassword', 'mdnsHost', 'customHtmlToggle', 'rawHtmlEditor'].forEach((id) => {
+      els[id].addEventListener('input', updateAll);
+      els[id].addEventListener('change', updateAll);
+    });
+
+    document.getElementById('downloadHtmlBtn').addEventListener('click', () => {
+      const { htmlStr } = buildMwebBundle();
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([htmlStr], { type: 'text/html' }));
+      a.download = 'index.html';
+      a.click();
+    });
+
+    document.getElementById('downloadBinBtn').addEventListener('click', () => {
+      const { buf } = buildMwebBundle();
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([buf], { type: 'application/octet-stream' }));
+      a.download = 'storage_mweb.bin';
+      a.click();
+      log('Downloaded storage_mweb.bin — flash with: esptool.py write_flash 0x190000 storage_mweb.bin');
+    });
+
+    document.getElementById('clearLogBtn').addEventListener('click', () => {
+      els.flashLog.innerHTML = '';
+      els.progressFill.style.width = '0%';
+    });
+
+    if (!('serial' in navigator)) {
+      document.getElementById('serialHint').textContent = 'WebSerial requires Chrome or Edge over HTTPS/localhost. You can still design & download storage_mweb.bin!';
+    }
+
+    log('Micro_Web Studio ready. Customize your site on the left, then click "Flash Website to ESP32".', true);
+    renderLinks();
+    updateAll();
+  </script>
+</body>
+</html>
